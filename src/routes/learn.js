@@ -12,9 +12,11 @@ const { CATEGORIES } = require('../lib/generators/phonics');
 const { LISTS } = require('../lib/generators/sight');
 const { TYPES: WRITING_TYPES } = require('../lib/generators/writing');
 const scope = require('../lib/generators/scope');
+const mix = require('../lib/mix');
+const language = require('../lib/generators/language');
 
 const router = express.Router();
-router.use(['/math', '/reading', '/writing'], generatorLimiter);
+router.use(['/math', '/reading', '/writing', '/language', '/mix'], generatorLimiter);
 
 const GRADES = [1, 2, 3, 4, 5];
 const { MATH_TYPES } = sheets;
@@ -36,17 +38,23 @@ const phonicsForm = (res, q, error) => {
   res.status(error ? 422 : 200).render('learn/phonics-form', { title: 'Phonics', categories: CATEGORIES, guide: scope.readingGuide, q, sel: { category, subtype }, error });
 };
 const sightForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/sight-form', { title: 'Sight Words', lists: LISTS, q, error });
+const languageForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/language-form', { title: 'Language', topics: language.TOPICS, grades: GRADES, guide: scope.readingGuide, q, error });
+const mixForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/mix-form', { title: 'Mixed Practice', groups: mix.GROUPS, grades: GRADES, maxSkills: mix.MAX_SKILLS, perSkill: mix.PER_SKILL, selected: [].concat(q.skill || []).map(String), q, error });
 
 router.get('/math', (req, res) => res.redirect('/math/addition'));
 router.get('/math/:type', (req, res, next) => (MATH_TYPES[req.params.type] ? mathForm(res, req.params.type, req.query) : next()));
 router.get('/reading/phonics', (req, res) => phonicsForm(res, req.query));
 router.get('/reading/sight-words', (req, res) => sightForm(res, req.query));
+router.get('/language', (req, res) => languageForm(res, req.query));
+router.get('/mix', (req, res) => mixForm(res, req.query));
 router.get('/writing', (req, res) => res.render('learn/writing-form', { title: 'Writing', types: WRITING_TYPES, grades: GRADES, guide: scope.writingGuide, q: req.query }));
 
 // ---------- worksheets ----------
 const FORM_ERRORS = {
   '/reading/phonics': (res, q, e) => phonicsForm(res, q, e),
   '/reading/sight-words': (res, q, e) => sightForm(res, q, e),
+  '/language': (res, q, e) => languageForm(res, q, e),
+  '/mix': (res, q, e) => mixForm(res, q, e),
 };
 
 async function worksheet(req, res, next) {
@@ -75,6 +83,6 @@ async function worksheet(req, res, next) {
     settingsUrl: `${built.formPath}?${p}`, newUrl: `${req.path}?${again}`,
   });
 }
-router.get(/^\/(math\/[a-z-]+|reading\/phonics|reading\/sight-words|writing)\/worksheet$/, worksheet);
+router.get(/^\/(math\/[a-z-]+|reading\/phonics|reading\/sight-words|writing|language|mix)\/worksheet$/, worksheet);
 
 module.exports = router;

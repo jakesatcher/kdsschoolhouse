@@ -1,0 +1,30 @@
+<% const secs = sections || []; const skips = skipped || []; %>
+<article class="sheet items-sheet">
+  <%- include('_head') %>
+  <% if (skips.length) { %><p class="legend mx-skip">Not on this sheet: <%= skips.map(function (s) { return s.label + ' (' + s.reason + ')'; }).join('; ') %>.</p><% } %>
+  <% secs.forEach(function (sec) { %>
+  <section class="mx-section">
+    <h2 class="mx-head"><%= sec.label %></h2>
+    <% if (sec.note) { %><p class="mx-note"><%= sec.note %></p><% } %>
+    <ol class="mx-list">
+      <% sec.items.forEach(function (it) { %>
+      <li class="mx-<%= it.layout %>">
+        <span class="mx-n"><%= it.n %>.</span>
+        <% if (it.instruction) { %><span class="mx-ins"><%= it.instruction %></span> <% } %>
+        <span class="mx-prompt"><%= it.prompt %></span>
+        <% if (it.layout === 'inline') { %> <i class="blank mx-blank"></i><% } else if (it.layout === 'block' || it.layout === 'stack') { %><p class="answerline">Answer: <i class="blank"></i></p><% } %>
+      </li>
+      <% }) %>
+    </ol>
+  </section>
+  <% }) %>
+</article>
+<% if (includeKey) { %>
+<article class="sheet key">
+  <h1>Answer Key</h1><p class="sheet-sub"><%= subtitle %></p>
+  <% secs.forEach(function (sec) { var keyed = sec.items.filter(function (it) { return it.answer != null; }); if (!keyed.length) return; %>
+    <h2 class="mx-head"><%= sec.label %></h2>
+    <ol class="keylist mx-key"><% keyed.forEach(function (it) { %><li><%= it.n %>. <strong><%= it.answer %></strong></li><% }) %></ol>
+  <% }) %>
+</article>
+<% } %>

@@ -334,3 +334,29 @@ html.ff-opendyslexic body { letter-spacing: 0; word-spacing: 0; }
 .vp, .div-bracket, .fvp { font-family: var(--font-num); }
 .fontpick { display: flex; align-items: center; gap: 6px; } .fontpick select { padding: 3px 6px; }
 .textsize { flex-wrap: wrap; gap: 6px 14px; }
+
+/* Mixed practice form */
+.mix-top { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; }
+.mix-count { margin: 8px 0 0; font-weight: 700; } .mix-count.bad { color: var(--err-text); }
+.mix-group { border: 2px solid var(--ink); border-radius: 10px; padding: 8px 14px 12px; margin: 14px 0 0; background: #fff; color: var(--ink); }
+.mix-group legend { font-weight: 700; padding: 0 6px; }
+.mix-actions { display: flex; gap: 14px; margin-bottom: 4px; }
+.mix-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
+.skill-pick { display: flex; gap: 8px; align-items: center; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 1rem; cursor: pointer; }
+.skill-pick.off { opacity: .4; cursor: not-allowed; }
+.skill-pick input { width: 18px; height: 18px; accent-color: var(--pink-deep); }
+
+/* Mixed and single-skill worksheets (language, mixed practice): items in two columns, long items full width */
+.mx-skip { margin-bottom: 6px; }
+.mx-head { font-size: 1.1rem; margin: 14px 0 2px; color: #000; text-shadow: none; text-transform: none; font-family: var(--font); font-weight: 700; font-style: normal; letter-spacing: 0; break-after: avoid; }
+.mx-note { margin: 0 0 4px; font-size: .9rem; color: #333; }
+.mx-list { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 26px; }
+.mx-list li { break-inside: avoid; min-height: .4in; }
+.mx-list li.mx-block { grid-column: 1 / -1; min-height: 0; margin-top: 4px; }
+.mx-n { font-weight: 700; margin-right: 4px; }
+.mx-ins { display: block; font-size: .88rem; color: #333; margin-bottom: 1px; }
+.mx-blank { display: inline-block; width: 120px; }
+.mx-block .answerline, .mx-stack .answerline { margin: 3px 0 0 22px; }
+.mx-key { columns: 3; list-style: none; padding-left: 0; }
+.mx-key li { break-inside: avoid; }
+.mix-actions button { background: none; color: var(--link); padding: 0; border: 0; box-shadow: none; text-transform: none; text-decoration: underline; font-weight: 700; cursor: pointer; }

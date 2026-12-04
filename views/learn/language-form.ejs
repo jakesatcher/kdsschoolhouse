@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<h1>Language</h1>
+<p class="lead">Sentences, capital letters, punctuation and grammar. Each worksheet mixes identify and correct questions at the grade you choose. Every answer key is exact.</p>
+<div class="card">
+  <form method="get" action="/language/worksheet" class="settings">
+    <%- include('../partials/errors', { errors: [] }) %>
+    <label>Skill
+      <select name="topic" required>
+        <option value="">Choose a skill…</option>
+        <% topics.forEach(function (t) { %><option value="<%= t.id %>" <%= q.topic === t.id ? 'selected' : '' %>><%= t.name %> (grades <%= t.min %>–<%= t.max %>)</option><% }) %>
+      </select>
+    </label>
+    <label>Grade
+      <select name="grade"><% grades.forEach(function (g) { %><option value="<%= g %>" <%= String(q.grade || 3) === String(g) ? 'selected' : '' %>>Grade <%= g %></option><% }) %></select>
+    </label>
+    <label>Questions
+      <select name="count"><% [4, 6, 8, 10, 12, 16, 20].forEach(function (n) { %><option value="<%= n %>" <%= String(q.count || 10) === String(n) ? 'selected' : '' %>><%= n %></option><% }) %></select>
+    </label>
+    <label class="check"><input type="hidden" name="key" value="0"><input type="checkbox" name="key" value="1" checked> Include answer key</label>
+    <button type="submit">Create worksheet</button>
+  </form>
+</div>
+<p class="muted small-text">Every click makes a new worksheet. Use <a href="/mix">Mixed Practice</a> to combine several skills on one page.</p>
+<%- include('../partials/foot') %>

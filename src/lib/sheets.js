@@ -14,6 +14,8 @@ const wp = require('./generators/wordProblems');
 const { phonics } = require('./generators/phonics');
 const { sightWords } = require('./generators/sight');
 const { writing, TYPES: WRITING_TYPES } = require('./generators/writing');
+const { language } = require('./generators/language');
+const mix = require('./mix');
 
 const MATH_TYPES = { addition: 'Addition', subtraction: 'Subtraction', multiplication: 'Multiplication', division: 'Division', 'fast-facts-multiplication': 'Fast Facts: Multiplication', 'fast-facts-division': 'Fast Facts: Division', decimals: 'Decimals', fractions: 'Fractions', 'place-value': 'Place Value', rounding: 'Rounding', 'spiral-review': 'Spiral Review', 'word-problems': 'Word Problems' };
 
@@ -22,6 +24,8 @@ const WORKSHEET_RE = [
   /^\/reading\/phonics\/worksheet$/,
   /^\/reading\/sight-words\/worksheet$/,
   /^\/writing\/worksheet$/,
+  /^\/language\/worksheet$/,
+  /^\/mix\/worksheet$/,
 ];
 const isSheetPath = (p) => WORKSHEET_RE.some((re) => re.test(p));
 
@@ -196,6 +200,28 @@ function build(pathname, q) {
     if (result.error) return { ...meta, error: result.error };
     const subtitle = `${result.list.name} sight words`;
     return { ...meta, subtitle, partial: 'sight', locals: { title: meta.title, seed, subtitle, result, format: oneOf(q.format, ['list', 'cards', 'trace'], 'list') } };
+  }
+
+  if (pathname === '/language/worksheet') {
+    const grade = intIn(q.grade, 1, 5, 3);
+    const meta = { subject: 'language', kind: 'language', title: 'Language Worksheet', formPath: '/language', seed };
+    const r = language(rng, { topic: str(q.topic), grade, count: intIn(q.count, 4, 20, 10) });
+    if (r.error) return { ...meta, error: r.error };
+    const subtitle = `Grade ${grade} · ${r.topic.name}`;
+    const section = { id: r.topic.id, label: r.topic.name, note: r.topic.note, items: r.items.map((it, i) => ({ n: i + 1, instruction: it.instruction, prompt: it.prompt, answer: it.answer, layout: it.block ? 'stack' : 'inline' })) };
+    return { ...meta, subtitle, partial: 'items', locals: { title: meta.title, seed, subtitle, sections: [section], skipped: [], includeKey: flag(q.key, true) } };
+  }
+
+  if (pathname === '/mix/worksheet') {
+    const meta = { subject: 'mixed', kind: 'mix', title: 'Mixed Practice Worksheet', formPath: '/mix', seed };
+    const { ids } = mix.parseSkills(q.skill);
+    if (!ids.length) return { ...meta, error: 'Choose at least one skill.' };
+    const grade = intIn(q.grade, 1, 5, 3);
+    const per = intIn(q.per, 2, 12, 6);
+    const out = mix.build(rng, { skills: ids, grade, per });
+    if (!out.sections.length) return { ...meta, error: `None of the chosen skills is for grade ${grade}. Choose skills for this grade, or change the grade.` };
+    const subtitle = `Grade ${grade} · ${out.sections.length} skill${out.sections.length === 1 ? '' : 's'}, ${per} problems each`;
+    return { ...meta, subtitle, partial: 'items', locals: { title: meta.title, seed, subtitle, sections: out.sections, skipped: out.skipped, includeKey: flag(q.key, true) } };
   }
 
   if (pathname === '/writing/worksheet') {

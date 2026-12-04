@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<h1>Mixed Practice</h1>
+<p class="lead">Pick up to <%= maxSkills %> skills. You get a few problems from each on one worksheet (print it front and back). Skills marked as unavailable are for other grades.</p>
+<div class="card">
+  <form method="get" action="/mix/worksheet" class="settings" data-mix-form data-max="<%= maxSkills %>">
+    <%- include('../partials/errors', { errors: [] }) %>
+    <div class="mix-top">
+      <label>Grade
+        <select name="grade" data-mix-grade><% grades.forEach(function (g) { %><option value="<%= g %>" <%= String(q.grade || 3) === String(g) ? 'selected' : '' %>>Grade <%= g %></option><% }) %></select>
+      </label>
+      <label>Problems from each skill
+        <select name="per"><% perSkill.forEach(function (n) { %><option value="<%= n %>" <%= String(q.per || 6) === String(n) ? 'selected' : '' %>><%= n %></option><% }) %></select>
+      </label>
+      <label class="check"><input type="hidden" name="key" value="0"><input type="checkbox" name="key" value="1" checked> Include answer key</label>
+    </div>
+    <p class="mix-count" data-mix-count aria-live="polite"></p>
+    <% groups.forEach(function (g) { %>
+    <fieldset class="mix-group" data-group="<%= g.id %>">
+      <legend><%= g.name %></legend>
+      <div class="mix-actions">
+        <button type="button" class="link" data-check-all="on">Select all</button>
+        <button type="button" class="link" data-check-all="off">Clear</button>
+      </div>
+      <div class="mix-skills">
+        <% g.skills.forEach(function (s) { %>
+        <label class="skill-pick" data-min="<%= s.min %>" data-max="<%= s.max %>" title="Grades <%= s.min %> to <%= s.max %>">
+          <input type="checkbox" name="skill" value="<%= s.id %>" <%= selected.includes(s.id) ? 'checked' : '' %>>
+          <span><%= s.label %></span> <small class="muted">G<%= s.min === s.max ? s.min : s.min + '–' + s.max %></small>
+        </label>
+        <% }) %>
+      </div>
+    </fieldset>
+    <% }) %>
+    <button type="submit" data-mix-submit>Create mixed worksheet</button>
+  </form>
+</div>
+<%- include('../partials/foot') %>

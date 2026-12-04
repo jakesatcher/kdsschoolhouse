@@ -10,7 +10,7 @@ const { str } = require('../lib/params');
 
 const router = express.Router();
 
-const SUBJECTS = [['math', 'Math'], ['reading', 'Reading'], ['writing', 'Writing']];
+const SUBJECTS = [['math', 'Math'], ['reading', 'Reading'], ['language', 'Language'], ['writing', 'Writing'], ['mixed', 'Mixed practice']];
 const group = (items) => SUBJECTS.map(([id, name]) => ({ id, name, items: items.filter((i) => i.subject === id) })).filter((g) => g.items.length);
 const href = (i) => (i.is_doc ? `/${i.subject === 'math' ? 'math' : 'reading'}/doc/s-${i.id}` : i.url);
 

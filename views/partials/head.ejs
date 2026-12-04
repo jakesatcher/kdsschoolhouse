@@ -22,8 +22,11 @@
       <div class="menu-items">
         <a href="/reading/comprehension">Comprehension</a><a href="/reading/vocabulary">Vocabulary</a><a href="/reading/context-clues">Context Clues</a><a href="/reading/inferences">Inferences</a><a href="/reading/main-idea">Main Idea</a><a href="/reading/cause-effect">Cause &amp; Effect</a><a href="/reading/problem-solution">Problem &amp; Solution</a><a href="/reading/authors-purpose">Author's Purpose</a>
         <hr><a href="/reading/phonics">Phonics</a><a href="/reading/sight-words">Sight Words</a></div></details>
+    <details class="menu"><summary>Language</summary>
+      <div class="menu-items"><a href="/language">Grammar &amp; Sentences</a></div></details>
     <details class="menu"><summary>Writing</summary>
       <div class="menu-items"><a href="/writing">Prompts &amp; Lined Paper</a></div></details>
+    <a class="navlink" href="/mix">✚ Mixed Practice</a>
     <a class="navlink" href="/favorites">★ Favorites<% if (libCounts.favorites) { %> <span class="pill alt"><%= libCounts.favorites %></span><% } %></a>
     <a class="navlink" href="/print-later">⏰ Print Later<% if (libCounts.print_later) { %> <span class="pill alt"><%= libCounts.print_later %></span><% } %></a>
     <% if (currentUser.role === 'admin') { %>

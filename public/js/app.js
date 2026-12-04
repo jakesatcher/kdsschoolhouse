@@ -90,3 +90,35 @@ document.querySelectorAll('select[data-font]').forEach((sel) => sel.addEventList
   root.classList.add('ff-' + sel.value);
   document.cookie = 'ff=' + sel.value + '; Max-Age=31536000; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
 }));
+
+// Mixed practice: keeps the skill boxes in step with the grade, shows how many are chosen, and enables the button only when 1 to the maximum are picked.
+const mixForm = document.querySelector('[data-mix-form]');
+if (mixForm) {
+  const max = Number(mixForm.dataset.max) || 12;
+  const grade = mixForm.querySelector('[data-mix-grade]');
+  const boxes = () => [...mixForm.querySelectorAll('input[name=skill]')];
+  const sync = () => {
+    const g = Number(grade.value);
+    boxes().forEach((box) => {
+      const lab = box.closest('.skill-pick');
+      const off = g < Number(lab.dataset.min) || g > Number(lab.dataset.max);
+      lab.classList.toggle('off', off);
+      box.disabled = off;
+      if (off) box.checked = false;
+    });
+    const n = boxes().filter((b) => b.checked).length;
+    const out = mixForm.querySelector('[data-mix-count]');
+    out.textContent = n ? `${n} skill${n === 1 ? '' : 's'} chosen (up to ${max}).` : `Choose up to ${max} skills.`;
+    out.classList.toggle('bad', n > max);
+    mixForm.querySelector('[data-mix-submit]').disabled = n === 0 || n > max;
+  };
+  mixForm.addEventListener('change', sync);
+  mixForm.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-check-all]');
+    if (!b) return;
+    const on = b.dataset.checkAll === 'on';
+    b.closest('fieldset').querySelectorAll('input[name=skill]').forEach((x) => { if (!x.disabled) x.checked = on; });
+    sync();
+  });
+  sync();
+}
