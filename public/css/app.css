@@ -361,3 +361,27 @@ html.ff-opendyslexic body { letter-spacing: 0; word-spacing: 0; }
 .mx-key li { break-inside: avoid; }
 .mix-actions button { background: none; color: var(--link); padding: 0; border: 0; box-shadow: none; text-transform: none; text-decoration: underline; font-weight: 700; cursor: pointer; }
 .skill-pick small { white-space: nowrap; }
+
+/* Mixed practice on one letter sheet, front and back. Prompts are 13pt (instructions 12pt) for easy reading.
+   Printing uses a named letter page with a half-inch margin; the two columns fill the page height, and the planner keeps every item inside. */
+@page mixsheet { size: letter; margin: 0.5in; }
+.mx-fit { page: mixsheet; font-size: 13pt; }
+.mx-fit .mx-head { font-size: 14pt; margin: 10px 0 2px; }
+.mx-fit .mx-note { font-size: 11.5pt; margin: 0 0 3px; }
+.mx-fit .mx-ins { font-size: 12pt; }
+.mx-fit .mx-list li { margin-bottom: 9px; line-height: 1.45; min-height: 0; }
+.mx-fit .mx-blank { width: 90px; }
+.mx-fit .answerline { font-size: 13pt; }
+.mx-running { font-size: 11pt; margin: 0 0 8px; }
+.mx-cols { column-count: 2; column-gap: .6in; }
+.mx-cols .mx-list { display: block; }
+.mx-cols .mx-section { break-inside: auto; }
+.mx-cols .mx-head { break-after: avoid; }
+@media screen and (max-width: 700px) { .mx-cols { column-count: 1; } }
+@media print {
+  .mx-fit { height: 9.7in; padding: 0; margin: 0; border: 0; box-shadow: none; min-height: 0; overflow: hidden; }
+  .mx-fit .mx-cols { column-count: 2; column-gap: .4in; column-fill: auto; }
+  .mx-p1 .mx-cols { height: 8.3in; }
+  .mx-p2 .mx-cols { height: 9.3in; }
+  .mx-fit .mx-head { font-size: 14pt; }
+}

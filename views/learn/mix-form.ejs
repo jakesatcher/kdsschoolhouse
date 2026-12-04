@@ -1,6 +1,6 @@
 <%- include('../partials/head') %>
 <h1>Mixed Practice</h1>
-<p class="lead">Pick up to <%= maxSkills %> skills. You get a few problems from each on one worksheet (print it front and back). Every skill is available at every grade; the small G label shows the grades each one is written for.</p>
+<p class="lead">Pick up to <%= maxSkills %> skills. You get problems from each on one letter-size sheet, printed front and back. If the sheet would not fit, each skill gets fewer problems and the sheet says so. The answer key prints on its own page. Every skill is available at every grade; the small G label shows the grades each one is written for.</p>
 <div class="card">
   <form method="get" action="/mix/worksheet" class="settings" data-mix-form data-max="<%= maxSkills %>">
     <%- include('../partials/errors', { errors: [] }) %>

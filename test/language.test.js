@@ -64,7 +64,15 @@ test('mixed practice: every skill is available at every grade; out-of-band skill
   const compound = out.sections.find((s) => s.id === 'language-compound');
   assert.match(compound.note, /Written at grade 4 level/);
   assert.match(out.sections.find((s) => s.id === 'language-capitals').note, /^(?!.*Written at)/);
-  for (const g of [1, 3, 5]) assert.strictEqual(mix.build(makeRng(2), { skills: mix.GROUPS.flatMap((x) => x.skills.map((s) => s.id)), grade: g, per: 2 }).sections.length, mix.GROUPS.flatMap((x) => x.skills).length, `grade ${g}`);
+  for (const g of [1, 3, 5]) {
+    // every skill is selectable at every grade: the twelve-skill set always fits at two a skill
+    const twelve = mix.GROUPS.flatMap((x) => x.skills.map((s) => s.id)).slice(0, 12);
+    const r = mix.build(makeRng(2), { skills: twelve, grade: g, per: 2 });
+    assert.strictEqual(r.error, null, `grade ${g}`);
+    assert.strictEqual(r.sections.length, 12, `grade ${g} sections`);
+  }
+  // all 33 skills at once cannot fit on two sides: the builder says so instead of clipping
+  assert.match(mix.build(makeRng(2), { skills: mix.GROUPS.flatMap((x) => x.skills.map((s) => s.id)), grade: 1, per: 2 }).error, /Too many skills/);
 });
 
 test('mixed practice: the sheet is one article with an answer key; no usable skill gives a clear message', () => {
@@ -90,7 +98,27 @@ test('pages: the grammar form, the mixed form with checkboxes, and the mixed wor
   assert.match(form.text, /data-mix-form/);
   const page = await agent.get('/mix/worksheet?skill=addition&skill=language-capitals&grade=3&per=4&seed=8');
   assert.strictEqual(page.status, 200);
-  assert.match(page.text, /class="sheet items-sheet"/); assert.match(page.text, /Answer Key/); assert.match(page.text, /Capital letters/);
+  assert.match(page.text, /class="sheet items-sheet mx-fit mx-p1"/); assert.match(page.text, /Answer Key/); assert.match(page.text, /Capital letters/);
   const again = await agent.get('/mix/worksheet?grade=3&seed=8');
   assert.match(again.text, /Choose at least one skill/);
+});
+
+test('mixed sheets fit two sides: the planner keeps every item, steps down when needed, and prints as two pages', async () => {
+  const many = mix.GROUPS.flatMap((g) => g.skills.map((s) => s.id));
+  const out = mix.build(makeRng(4), { skills: many.slice(0, 12), grade: 5, per: 10 });
+  assert.strictEqual(out.error, null);
+  assert.ok(out.pages.length <= 2, 'at most two sides');
+  assert.ok(out.reduced, '12 skills at 10 each cannot fit, so the count steps down');
+  const placed = out.pages.flat().reduce((n, sec) => n + sec.items.length, 0);
+  assert.strictEqual(placed, out.sections.reduce((n, sec) => n + sec.items.length, 0), 'every item is on a side');
+  const small = mix.build(makeRng(4), { skills: ['addition', 'language-capitals'], grade: 3, per: 6 });
+  assert.strictEqual(small.reduced, false);
+  assert.strictEqual(small.pages.length, 1);
+  assert.strictEqual(mix.build(makeRng(1), { skills: [], grade: 3, per: 4 }).sections.length, 0);
+  // the page itself: two printed sides (with the key off), and the sides are labelled for print
+  const page = await agent.get('/mix/worksheet?skill=addition&skill=word-problems&skill=language-run-ons&skill=language-commas-series&grade=5&per=10&key=0&seed=7');
+  assert.strictEqual(page.status, 200);
+  const sides = (page.text.match(/class="sheet items-sheet mx-fit mx-p\d"/g) || []).length;
+  assert.ok(sides >= 1 && sides <= 2, `sides=${sides}`);
+  assert.match(page.text, /mx-p1/); assert.doesNotMatch(page.text, /class="sheet key"/);
 });

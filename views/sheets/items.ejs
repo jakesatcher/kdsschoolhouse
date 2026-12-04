@@ -1,8 +1,14 @@
-<% const secs = sections || []; const skips = skipped || []; %>
-<article class="sheet items-sheet">
-  <%- include('_head') %>
-  <% if (skips.length) { %><p class="legend mx-skip">Not on this sheet: <%= skips.map(function (s) { return s.label + ' (' + s.reason + ')'; }).join('; ') %>.</p><% } %>
-  <% secs.forEach(function (sec) { %>
+<% const secs = sections || []; const skips = skipped || []; const paged = typeof pages !== 'undefined' && pages; %>
+<% (paged ? pages : [secs]).forEach(function (pageSecs, pi) { %>
+<article class="sheet items-sheet<%= paged ? ' mx-fit mx-p' + (pi + 1) : '' %>">
+  <% if (pi === 0) { %>
+    <%- include('_head') %>
+    <% if (skips.length) { %><p class="legend mx-skip">Not on this sheet: <%= skips.map(function (s) { return s.label + ' (' + s.reason + ')'; }).join('; ') %>.</p><% } %>
+  <% } else { %>
+    <p class="mx-running"><%= title %> · side 2 · Name: <i class="blank"></i> Date: <i class="blank short"></i></p>
+  <% } %>
+  <div class="<%= paged ? 'mx-cols' : '' %>">
+  <% pageSecs.forEach(function (sec) { %>
   <section class="mx-section">
     <h2 class="mx-head"><%= sec.label %></h2>
     <% if (sec.note) { %><p class="mx-note"><%= sec.note %></p><% } %>
@@ -18,7 +24,9 @@
     </ol>
   </section>
   <% }) %>
+  </div>
 </article>
+<% }) %>
 <% if (includeKey) { %>
 <article class="sheet key">
   <h1>Answer Key</h1><p class="sheet-sub"><%= subtitle %></p>

@@ -88,9 +88,52 @@ function parseSkills(raw) {
   return { ids: ids.slice(0, MAX_SKILLS), dropped: ids.length > MAX_SKILLS ? ids.length - MAX_SKILLS : 0 };
 }
 
+// Page planning for one letter sheet, front and back. Heights are in inches and deliberately a little generous:
+// 13pt prompts in two columns (about 36 characters a line), 12pt instructions, and a fixed answer line.
+// PAGE_CAP is the item height each page can take (about 85% of the printable height, after its header).
+const PAGE_CAP = [16.0, 17.4]; // front (with the title block), back (with a short running head). Item heights above run about 25% high; measured on print renders, with room for a column break.
+const linesOf = (text, perLine) => Math.max(1, Math.ceil(String(text || '').length / perLine));
+function itemHeight(it) {
+  let h = 0.13; // space after each item
+  if (it.instruction) h += linesOf(it.instruction, 34) * 0.24;
+  const text = it.layout === 'inline' ? `${it.prompt} ______` : it.prompt;
+  h += linesOf(text, 32) * 0.27;
+  if (it.layout === 'stack' || it.layout === 'block') h += 0.4;
+  return h;
+}
+const sectionHeadHeight = (sec) => 0.55 + (sec.note ? linesOf(sec.note, 50) * 0.24 : 0);
+
+// Packs sections into at most PAGE_CAP.length pages. A section may run onto the back; its heading then repeats as "(continued)".
+// Returns null when the content does not fit on two sides.
+function paginate(sections) {
+  const pages = [[]]; let pi = 0; let used = 0;
+  const cap = () => PAGE_CAP[pi];
+  const turn = () => { if (pi + 1 >= PAGE_CAP.length) return false; pi += 1; pages.push([]); used = 0; return true; };
+  for (const sec of sections) {
+    if (!sec.items.length) continue;
+    const need = sectionHeadHeight(sec) + itemHeight(sec.items[0]);
+    if (used + need > cap() && !turn()) return null;
+    used += sectionHeadHeight(sec);
+    let cur = { id: sec.id, label: sec.label, note: sec.note, items: [] };
+    pages[pi].push(cur);
+    for (const it of sec.items) {
+      const h = itemHeight(it);
+      if (used + h > cap()) {
+        if (!turn()) return null;
+        used += 0.55;
+        cur = { id: sec.id, label: `${sec.label} (continued)`, note: '', items: [] };
+        pages[pi].push(cur);
+      }
+      used += h;
+      cur.items.push(it);
+    }
+  }
+  return pages;
+}
+
 // Every skill can be chosen. A skill whose band does not include the grade is written at the nearest level in its band,
-// and the section says so. Nothing is dropped, so the teacher never has to hunt for an option.
-function build(rng, { skills, grade, per }) {
+// and the section says so. If the chosen number of problems per skill will not fit on two sides, it steps down (never below 2).
+function buildSections(rng, { skills, grade, per }) {
   const sections = []; const skipped = [];
   for (const id of skills) {
     const s = byId.get(id);
@@ -104,4 +147,14 @@ function build(rng, { skills, grade, per }) {
   return { sections, skipped };
 }
 
-module.exports = { build, parseSkills, GROUPS, MAX_SKILLS, PER_SKILL, byId };
+function build(rng, { skills, grade, per }) {
+  for (let p = per; p >= 2; p--) {
+    const { sections, skipped } = buildSections(rng, { skills, grade, per: p });
+    if (!sections.length) return { sections, pages: [], skipped, per: p, reduced: false, error: null };
+    const pages = paginate(sections);
+    if (pages) return { sections, pages, skipped, per: p, reduced: p < per, error: null };
+  }
+  return { sections: [], pages: [], skipped: [], per, reduced: false, error: 'Too many skills for two sides of one sheet. Choose fewer skills, or fewer problems each.' };
+}
+
+module.exports = { build, paginate, itemHeight, parseSkills, GROUPS, MAX_SKILLS, PER_SKILL, byId };

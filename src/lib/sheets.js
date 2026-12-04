@@ -219,9 +219,10 @@ function build(pathname, q) {
     const grade = intIn(q.grade, 1, 5, 3);
     const per = intIn(q.per, 2, 12, 6);
     const out = mix.build(rng, { skills: ids, grade, per });
-    if (!out.sections.length) return { ...meta, error: `None of the chosen skills is for grade ${grade}. Choose skills for this grade, or change the grade.` };
-    const subtitle = `Grade ${grade} · ${out.sections.length} skill${out.sections.length === 1 ? '' : 's'}, ${per} problems each`;
-    return { ...meta, subtitle, partial: 'items', locals: { title: meta.title, seed, subtitle, sections: out.sections, skipped: out.skipped, includeKey: flag(q.key, true) } };
+    if (out.error) return { ...meta, error: out.error };
+    if (!out.sections.length) return { ...meta, error: `None of the chosen skills could be written for grade ${grade}. Choose other skills.` };
+    const subtitle = `Grade ${grade} · ${out.sections.length} skill${out.sections.length === 1 ? '' : 's'}, ${out.per} problems each${out.reduced ? ' (reduced to fit two sides)' : ''}`;
+    return { ...meta, subtitle, partial: 'items', locals: { title: meta.title, seed, subtitle, sections: out.sections, pages: out.pages, skipped: out.skipped, includeKey: flag(q.key, true) } };
   }
 
   if (pathname === '/writing/worksheet') {
