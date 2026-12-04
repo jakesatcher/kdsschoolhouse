@@ -360,3 +360,4 @@ html.ff-opendyslexic body { letter-spacing: 0; word-spacing: 0; }
 .mx-key { columns: 3; list-style: none; padding-left: 0; }
 .mx-key li { break-inside: avoid; }
 .mix-actions button { background: none; color: var(--link); padding: 0; border: 0; box-shadow: none; text-transform: none; text-decoration: underline; font-weight: 700; cursor: pointer; }
+.skill-pick small { white-space: nowrap; }

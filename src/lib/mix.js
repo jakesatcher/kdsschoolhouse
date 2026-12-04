@@ -88,16 +88,18 @@ function parseSkills(raw) {
   return { ids: ids.slice(0, MAX_SKILLS), dropped: ids.length > MAX_SKILLS ? ids.length - MAX_SKILLS : 0 };
 }
 
-// Builds one section per skill that fits the grade. Skills outside the grade band are listed as skipped, not silently dropped.
+// Every skill can be chosen. A skill whose band does not include the grade is written at the nearest level in its band,
+// and the section says so. Nothing is dropped, so the teacher never has to hunt for an option.
 function build(rng, { skills, grade, per }) {
   const sections = []; const skipped = [];
   for (const id of skills) {
     const s = byId.get(id);
     if (!s) continue;
-    if (grade < s.min || grade > s.max) { skipped.push({ label: s.label, reason: s.min === s.max ? `for grade ${s.min}` : `for grades ${s.min} to ${s.max}` }); continue; }
-    const r = s.run(rng, grade, per);
+    const level = Math.min(Math.max(grade, s.min), s.max);
+    const r = s.run(rng, level, per);
     if (r.error) { skipped.push({ label: s.label, reason: r.error }); continue; }
-    sections.push({ id, label: s.label, note: s.note || '', items: r.items.map((it, i) => ({ ...it, n: i + 1 })) });
+    const note = [s.note, level !== grade ? `Written at grade ${level} level (this skill is for grades ${s.min === s.max ? s.min : `${s.min} to ${s.max}`}).` : ''].filter(Boolean).join(' ');
+    sections.push({ id, label: s.label, note, items: r.items.map((it, i) => ({ ...it, n: i + 1 })) });
   }
   return { sections, skipped };
 }

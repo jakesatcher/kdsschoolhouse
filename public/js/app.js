@@ -95,17 +95,8 @@ document.querySelectorAll('select[data-font]').forEach((sel) => sel.addEventList
 const mixForm = document.querySelector('[data-mix-form]');
 if (mixForm) {
   const max = Number(mixForm.dataset.max) || 12;
-  const grade = mixForm.querySelector('[data-mix-grade]');
   const boxes = () => [...mixForm.querySelectorAll('input[name=skill]')];
   const sync = () => {
-    const g = Number(grade.value);
-    boxes().forEach((box) => {
-      const lab = box.closest('.skill-pick');
-      const off = g < Number(lab.dataset.min) || g > Number(lab.dataset.max);
-      lab.classList.toggle('off', off);
-      box.disabled = off;
-      if (off) box.checked = false;
-    });
     const n = boxes().filter((b) => b.checked).length;
     const out = mixForm.querySelector('[data-mix-count]');
     out.textContent = n ? `${n} skill${n === 1 ? '' : 's'} chosen (up to ${max}).` : `Choose up to ${max} skills.`;

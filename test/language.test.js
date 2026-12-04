@@ -56,20 +56,23 @@ test('mixed practice: skills are checked, de-duplicated and capped; unknown ids 
   assert.ok(capped.dropped > 0);
 });
 
-test('mixed practice: one section per skill for the grade, with out-of-grade skills listed as skipped', () => {
+test('mixed practice: every skill is available at every grade; out-of-band skills are written at the nearest level and say so', () => {
   const out = mix.build(makeRng(9), { skills: ['addition', 'phonics-cvc', 'language-compound', 'language-capitals'], grade: 2, per: 4 });
-  assert.deepStrictEqual(out.sections.map((s) => s.id), ['addition', 'language-capitals']);
+  assert.deepStrictEqual(out.sections.map((s) => s.id), ['addition', 'phonics-cvc', 'language-compound', 'language-capitals']);
+  assert.deepStrictEqual(out.skipped, []);
   assert.ok(out.sections.every((s) => s.items.length === 4 && s.items[0].n === 1));
-  assert.deepStrictEqual(out.skipped.map((s) => s.label).sort(), ['Joining sentences', 'Phonics: CVC Words'].sort());
-  assert.match(out.skipped.find((s) => s.label === 'Joining sentences').reason, /grades 4 to 5/);
+  const compound = out.sections.find((s) => s.id === 'language-compound');
+  assert.match(compound.note, /Written at grade 4 level/);
+  assert.match(out.sections.find((s) => s.id === 'language-capitals').note, /^(?!.*Written at)/);
+  for (const g of [1, 3, 5]) assert.strictEqual(mix.build(makeRng(2), { skills: mix.GROUPS.flatMap((x) => x.skills.map((s) => s.id)), grade: g, per: 2 }).sections.length, mix.GROUPS.flatMap((x) => x.skills).length, `grade ${g}`);
 });
 
 test('mixed practice: the sheet is one article with an answer key; no usable skill gives a clear message', () => {
   const r = sheets.build('/mix/worksheet', { skill: ['addition', 'language-end-marks'], grade: '2', per: '4', key: '1', seed: '5' });
   assert.strictEqual(r.partial, 'items');
   assert.strictEqual(r.locals.sections.length, 2);
-  const none = sheets.build('/mix/worksheet', { skill: ['language-compound'], grade: '1', seed: '5' });
-  assert.match(none.error, /None of the chosen skills/);
+  const low = sheets.build('/mix/worksheet', { skill: ['language-compound'], grade: '1', seed: '5' });
+  assert.match(low.locals.sections[0].note, /grade 4 level/);
   assert.match(sheets.build('/mix/worksheet', { seed: '5' }).error, /Choose at least one skill/);
 });
 
