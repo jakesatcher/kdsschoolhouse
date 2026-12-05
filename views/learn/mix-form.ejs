@@ -1,16 +1,10 @@
 <%- include('../partials/head') %>
 <h1>Mixed Practice</h1>
-<p class="lead">Pick up to <%= maxSkills %> skills. You get problems from each on one letter-size sheet, printed front and back. If the sheet would not fit, each skill gets fewer problems and the sheet says so. The answer key prints on its own page. Every skill is available at every grade; the small G label shows the grades each one is written for.</p>
+<p class="lead">Pick up to <%= maxSkills %> skills. Each one gets five problems, on one letter-size sheet printed front and back. Where a math skill has sizes or types, tick the ones you want and the five problems are spread across them. For Language, tick the levels you want. The answer key prints on its own page. If the sheet would not fit, each skill gets fewer problems and the sheet says so.</p>
 <div class="card">
   <form method="get" action="/mix/worksheet" class="settings" data-mix-form data-max="<%= maxSkills %>">
     <%- include('../partials/errors', { errors: [] }) %>
     <div class="mix-top">
-      <label>Grade
-        <select name="grade" data-mix-grade><% grades.forEach(function (g) { %><option value="<%= g %>" <%= String(q.grade || 3) === String(g) ? 'selected' : '' %>>Grade <%= g %></option><% }) %></select>
-      </label>
-      <label>Problems from each skill
-        <select name="per"><% perSkill.forEach(function (n) { %><option value="<%= n %>" <%= String(q.per || 6) === String(n) ? 'selected' : '' %>><%= n %></option><% }) %></select>
-      </label>
       <label class="check"><input type="hidden" name="key" value="0"><input type="checkbox" name="key" value="1" checked> Include answer key</label>
     </div>
     <p class="mix-count" data-mix-count aria-live="polite"></p>
@@ -21,12 +15,29 @@
         <button type="button" class="link" data-check-all="on">Select all</button>
         <button type="button" class="link" data-check-all="off">Clear</button>
       </div>
+      <% if (g.id === 'language') { %>
+      <div class="mix-levels" role="group" aria-label="Sentence levels">
+        <span class="mix-levels-label">Sentence levels:</span>
+        <% levels.forEach(function (lv) { %>
+        <label class="level-pick"><input type="checkbox" name="level" value="<%= lv.id %>" <%= selectedLevels.includes(lv.id) ? 'checked' : '' %>> <span><%= lv.name %></span></label>
+        <% }) %>
+      </div>
+      <% } %>
       <div class="mix-skills">
         <% g.skills.forEach(function (s) { %>
-        <label class="skill-pick" data-min="<%= s.min %>" data-max="<%= s.max %>" title="Grades <%= s.min %> to <%= s.max %>">
-          <input type="checkbox" name="skill" value="<%= s.id %>" <%= selected.includes(s.id) ? 'checked' : '' %>>
-          <span><%= s.label %></span> <small class="muted">G<%= s.min === s.max ? s.min : s.min + '–' + s.max %></small>
-        </label>
+        <div class="skill-wrap">
+          <label class="skill-pick">
+            <input type="checkbox" name="skill" value="<%= s.id %>" <%= selected.includes(s.id) ? 'checked' : '' %> data-skill="<%= s.id %>">
+            <span><%= s.label %></span>
+          </label>
+          <% if (s.options) { %>
+          <div class="skill-opts" data-opts="<%= s.id %>">
+            <% s.options.forEach(function (o) { %>
+            <label class="opt-pick"><input type="checkbox" name="opt" value="<%= o.id %>" <%= selectedOpts.includes(o.id) ? 'checked' : '' %> data-opt-of="<%= s.id %>"> <span><%= o.label %></span></label>
+            <% }) %>
+          </div>
+          <% } %>
+        </div>
         <% }) %>
       </div>
     </fieldset>

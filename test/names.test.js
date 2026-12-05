@@ -19,9 +19,8 @@ test('the banks hold 100 unique boy names and 100 unique girl names, with the or
 
 test('the banks cover many cultures and communities', () => {
   const has = (list, ...want) => want.every((n) => list.includes(n));
-  assert.ok(has(names.BOYS, 'Mateo', 'Jamal', 'Omar', 'Rahul', 'Kenji', 'Kwame', 'Dmitri', 'Yosef', 'Kai', 'Takoda'));
-  assert.ok(has(names.GIRLS, 'Sofia', 'Aaliyah', 'Fatima', 'Priya', 'Mei', 'Ngozi', 'Katya', 'Naomi', 'Leilani', 'Aponi'));
-});
+  assert.ok(has(names.BOYS, 'Mateo', 'Jamal', 'Omar', 'Rahul', 'Kenji', 'Kwame', 'Boris', 'Ben', 'Kai', 'Takoda'));
+  assert.ok(has(names.GIRLS, 'Sofia', 'Aliyah', 'Fatima', 'Priya', 'Mei', 'Ola', 'Olga', 'Naomi', 'Leilani', 'Winona'));});
 
 test('story characters are random picks from the banks, repeat rarely on one sheet, and are reproducible for a seed', () => {
   const seen = new Set(); let boysSeen = 0; let girlsSeen = 0;

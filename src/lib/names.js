@@ -2,48 +2,49 @@
 
 // Character names for stories and word problems: 100 boy names and 100 girl names drawn from many cultures and
 // communities. The original six characters (Zach, AC, Screech, Kelly, Lisa, Jessie) are in the banks.
+// Names are common, short and easy to decode (no hard-to-sound spellings), so students can read them easily.
 // Names are plain letters, so they print the same everywhere and match easily in tests.
 const BOYS = [
   // original characters
   'Zach', 'AC', 'Screech',
   // English, Irish and other European
-  'Liam', 'Noah', 'Ethan', 'Jack', 'Owen', 'Caleb', 'Henry', 'Sean', 'Patrick', 'Connor', 'Stefan', 'Anders', 'Lars', 'Dmitri', 'Ivan', 'Nikolai', 'Pavel', 'Tomas', 'Luka',
-  'Marco', 'Giovanni', 'Angelo', 'Leo', 'Theo', 'Nico', 'Elias',
+  'Liam', 'Noah', 'Ethan', 'Jack', 'Owen', 'Caleb', 'Henry', 'Sean', 'Patrick', 'Connor', 'Stefan', 'Erik', 'Lars', 'Boris', 'Ivan', 'Max', 'Pavel', 'Tomas', 'Luka',
+  'Marco', 'Paolo', 'Angelo', 'Leo', 'Theo', 'Nico', 'Elias',
   // Hispanic and Latino
-  'Mateo', 'Carlos', 'Diego', 'Luis', 'Miguel', 'Javier', 'Santiago', 'Rafael', 'Joaquin',
+  'Mateo', 'Carlos', 'Diego', 'Luis', 'Miguel', 'Jose', 'Pablo', 'Rafael', 'Juan',
   // Black American and African
-  'Andre', 'Marcus', 'Jamal', 'Darius', 'DeShawn', 'Malik', 'Terrell', 'Isaiah', 'Elijah', 'Jayden', 'Tyrone', 'Kofi', 'Kwame', 'Tunde', 'Chidi', 'Emeka', 'Jabari', 'Amani', 'Sekou',
+  'Andre', 'Marcus', 'Jamal', 'Darius', 'Devon', 'Malik', 'Trey', 'Isaiah', 'Elijah', 'Jayden', 'Tyrone', 'Kofi', 'Kwame', 'Femi', 'Obi', 'Ike', 'Jabari', 'Amani', 'Ade',
   // Arabic and Muslim communities
-  'Omar', 'Ahmed', 'Ali', 'Yusuf', 'Hassan', 'Ibrahim', 'Khalid', 'Amir', 'Mustafa', 'Hamza', 'Zayn',
+  'Omar', 'Ahmed', 'Ali', 'Sami', 'Hassan', 'Tariq', 'Karim', 'Amir', 'Nabil', 'Hamza', 'Zayn',
   // South Asian
-  'Rahul', 'Arjun', 'Aarav', 'Vikram', 'Rohan', 'Dev', 'Ravi', 'Imran',
+  'Rahul', 'Arjun', 'Neel', 'Sunil', 'Rohan', 'Dev', 'Ravi', 'Imran',
   // East and Southeast Asian
-  'Kenji', 'Hiro', 'Takeshi', 'Haruto', 'Wei', 'Jun', 'Chen', 'Minh', 'Hung', 'Tuan', 'Sung', 'Jin', 'Joon',
+  'Kenji', 'Hiro', 'Ken', 'Ryo', 'Wei', 'Jun', 'Chen', 'Minh', 'Bao', 'Tuan', 'Sung', 'Jin', 'Joon',
   // Jewish
-  'Yosef', 'Eitan', 'Noam', 'Dov',
+  'Ben', 'Avi', 'Noam', 'Dov',
   // Pacific Islander and Native American
-  'Kai', 'Keanu', 'Manu', 'Tane', 'Sione', 'Takoda', 'Chayton',
+  'Kai', 'Koa', 'Manu', 'Tane', 'Tomi', 'Takoda', 'Dakota',
 ];
 const GIRLS = [
   // original characters
   'Kelly', 'Lisa', 'Jessie',
   // English, Irish and other European
-  'Emma', 'Olivia', 'Ava', 'Mia', 'Chloe', 'Grace', 'Lily', 'Amelia', 'Tessa', 'Iris', 'Ruth', 'Maeve', 'Siobhan', 'Niamh', 'Bridget', 'Freya', 'Ingrid', 'Anya', 'Katya', 'Natasha', 'Irina',
-  'Marta', 'Zofia', 'Giulia', 'Gianna', 'Chiara', 'Eleni', 'Zoe',
+  'Emma', 'Olivia', 'Ava', 'Mia', 'Chloe', 'Grace', 'Lily', 'Amelia', 'Tessa', 'Iris', 'Ruth', 'Molly', 'Erin', 'Nora', 'Bridget', 'Freya', 'Ingrid', 'Anya', 'Olga', 'Natasha', 'Lena',
+  'Marta', 'Greta', 'Julia', 'Gianna', 'Ada', 'Eva', 'Zoe',
   // Hispanic and Latino
-  'Sofia', 'Isabella', 'Valentina', 'Camila', 'Lucia', 'Carmen', 'Rosa', 'Elena', 'Ximena', 'Daniela', 'Nayeli',
+  'Sofia', 'Isabella', 'Valentina', 'Camila', 'Lucia', 'Carmen', 'Rosa', 'Elena', 'Maya', 'Daniela', 'Nina',
   // Black American and African
-  'Aaliyah', 'Imani', 'Nia', 'Jada', 'Keisha', 'Tamika', 'Destiny', 'Zuri', 'Amara', 'Ayana', 'Folake', 'Ngozi', 'Adaeze', 'Abena', 'Ama', 'Nala',
+  'Aliyah', 'Imani', 'Nia', 'Jada', 'Keisha', 'Tamika', 'Destiny', 'Zuri', 'Amara', 'Ayla', 'Tola', 'Ola', 'Amina', 'Esi', 'Nala', 'Ama',
   // Arabic and Muslim communities
-  'Fatima', 'Aisha', 'Layla', 'Yasmin', 'Zainab', 'Noor', 'Mariam', 'Leila', 'Samira',
+  'Fatima', 'Aisha', 'Layla', 'Yasmin', 'Sara', 'Noor', 'Mariam', 'Leila', 'Salma',
   // South Asian
-  'Priya', 'Anika', 'Ananya', 'Diya', 'Meera', 'Kavya', 'Sana', 'Riya', 'Anjali',
+  'Priya', 'Anika', 'Asha', 'Diya', 'Meera', 'Isha', 'Sana', 'Riya', 'Tara',
   // East and Southeast Asian
-  'Mei', 'Lin', 'Yuki', 'Sakura', 'Hana', 'Aiko', 'Mika', 'Jiwoo', 'Soo', 'Linh', 'Mai', 'Thao',
+  'Mei', 'Lin', 'Yuki', 'Rin', 'Hana', 'Aiko', 'Mika', 'Yuna', 'Soo', 'Hoa', 'Mai', 'Thao',
   // Jewish
   'Naomi', 'Miriam', 'Talia', 'Dalia', 'Yael',
   // Pacific Islander and Native American
-  'Lani', 'Malia', 'Leilani', 'Noelani', 'Tala', 'Aponi', 'Kaya',
+  'Lani', 'Malia', 'Leilani', 'Mele', 'Tala', 'Winona', 'Kaya',
 ];
 
 const GENDER = {};

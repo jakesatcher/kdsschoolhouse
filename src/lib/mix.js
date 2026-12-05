@@ -1,8 +1,10 @@
 'use strict';
 
-// Mixed practice: one worksheet with a few problems from each chosen skill (Math, Reading and Language).
-// Every skill is turned into the same simple item shape so one template can print them all on one sheet with one answer key.
-//   item: { n, instruction?, prompt, answer (string, or null when there is nothing to check), layout: 'inline' | 'block' | 'none' }
+// Mixed practice: one worksheet with problems from each chosen skill (Math, Reading and Language), on two sides of one letter sheet.
+// Every skill is turned into the same simple item shape so one template prints them all with one answer key.
+//   item: { n, instruction?, prompt, promptHtml?, answer (string, or null when there is nothing to check),
+//           answerHtml?, svg?, layout: 'inline' | 'block' | 'stack' | 'none' | 'clock' }
+// promptHtml, answerHtml and svg are built only by the generators from numbers, never from user input.
 const math = require('./generators/math');
 const { decimals } = require('./generators/decimals');
 const numberSense = require('./generators/numberSense');
@@ -10,13 +12,15 @@ const { fractionProblems } = require('./generators/fractionProblems');
 const wp = require('./generators/wordProblems');
 const { phonics, CATEGORIES } = require('./generators/phonics');
 const { sightWords, LISTS } = require('./generators/sight');
-const { language, TOPICS } = require('./generators/language');
+const { language, TOPICS, LEVEL_IDS, parseLevels } = require('./generators/language');
+const { PAGES, chooseOptions, runSkill } = require('./mathPages');
 
 const MAX_SKILLS = 12;
-const PER_SKILL = [4, 6, 8, 10];
+const PER_SKILL = 5; // every chosen skill gets five problems; the sheet steps down only if five will not fit on two sides
+const MIX_GRADE = 4; // grade used for the word problems, place value and rounding on a mixed sheet (there is no grade choice here)
 
 const show = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : String(n));
-const bandOf = (text) => { const [a, b] = String(text).split('-').map(Number); return [a, b || a]; };
+const digitsOf = (id) => Number(id.split('-')[1]);
 const mathItems = (problems) => problems.map((p) => ({
   prompt: `${p.expr ? p.expr : p.operands.map(show).join(` ${p.op} `)} =`, answer: p.answerText, layout: 'inline',
 }));
@@ -29,47 +33,88 @@ const placeItems = (problems) => problems.map((p) => ({
 }));
 const roundItems = (problems) => problems.map((p) => ({ prompt: `Round ${p.plain} to the nearest ${p.placeName}.`, answer: p.answerText, layout: 'block' }));
 
+// Long division with a one-digit or two-digit divisor (the exact quotient, or with a remainder), without the x0 and x1 facts
+function longDivProblems(rng, dd, vd, count) {
+  const out = [];
+  while (out.length < count) {
+    const p = math.longDivision(rng, dd, vd, rng() < 0.5, false);
+    if (p) out.push({ op: '÷', operands: [p.dividend, p.d], answerText: p.r ? `${math.fmt(p.q)} R ${p.r}` : math.fmt(p.q) });
+  }
+  return out;
+}
+
+const ADD_SUB = [2, 3, 4, 5, 6, 7].map((d) => ({ id: `add-${d}`, label: `${d}-digit` }));
+const SUB_OPTS = [2, 3, 4, 5, 6, 7].map((d) => ({ id: `sub-${d}`, label: `${d}-digit` }));
+
+// Math skills. `options` are the checkboxes for sizes or types; make(rng, optionId, count) returns items.
 const MATH = [
-  { id: 'addition', label: 'Addition', min: 1, max: 5, run: (rng, g, n) => ({ items: mathItems(math.addition(rng, { digits: g <= 2 ? 2 : 3, count: n, addends: 2, regroup: 'any' })) }) },
-  { id: 'subtraction', label: 'Subtraction', min: 1, max: 5, run: (rng, g, n) => ({ items: mathItems(math.subtraction(rng, { digits: g <= 2 ? 2 : 3, count: n, regroup: 'any' })) }) },
-  { id: 'multiplication-facts', label: 'Multiplication facts', min: 2, max: 5, run: (rng, g, n) => ({ items: mathItems(math.multiplication(rng, { mode: 'facts', factor: 'all', range: g <= 3 ? '10' : '12', special: true, count: n })) }) },
-  { id: 'division-facts', label: 'Division facts', min: 3, max: 5, run: (rng, g, n) => ({ items: mathItems(math.division(rng, { mode: 'facts', divisor: 'all', range: g <= 3 ? '10' : '12', special: true, count: n })) }) },
-  { id: 'fractions', label: 'Adding fractions', min: 3, max: 5, run: (rng, g, n) => ({ items: mathItems(fractionProblems(rng, { op: 'add', den: 'unlike', form: 'proper', maxDen: 8, count: n })) }) },
-  { id: 'decimals', label: 'Adding decimals', min: 4, max: 5, run: (rng, g, n) => ({ items: mathItems(decimals(rng, { op: 'add', places: '2', digits: 2, second: 'whole', addends: 2, count: n })) }) },
-  { id: 'place-value', label: 'Place value', min: 4, max: 5, run: (rng, g, n) => ({ items: placeItems(numberSense.placeValue(rng, { grade: g >= 5 ? 5 : 4, digits: 6, numbers: 'whole', decimals: 'mixed', kind: 'mixed', count: n })) }) },
-  { id: 'rounding', label: 'Rounding', min: 4, max: 5, run: (rng, g, n) => ({ items: roundItems(numberSense.rounding(rng, { grade: g >= 5 ? 5 : 4, digits: 6, numbers: 'whole', decimals: 'mixed', place: 'mixed', count: n })) }) },
   {
-    id: 'word-problems', label: 'Word problems', min: 1, max: 5,
-    run: (rng, g, n) => {
-      const r = wp.wordProblems(rng, { grade: g, level: 'mixed', op: 'mixed', kind: 'whole', steps: 'mixed', count: n });
-      if (r.error) return { error: r.error };
-      return { items: r.problems.map((p) => ({ prompt: p.text, answer: p.answerText, layout: 'block' })) };
+    id: 'addition', label: 'Addition', options: ADD_SUB,
+    make: (rng, opt, n) => mathItems(math.addition(rng, { digits: digitsOf(opt), count: n, addends: 2, regroup: 'any' })),
+  },
+  {
+    id: 'subtraction', label: 'Subtraction', options: SUB_OPTS,
+    make: (rng, opt, n) => mathItems(math.subtraction(rng, { digits: digitsOf(opt), count: n, regroup: 'any' })),
+  },
+  {
+    id: 'multiplication', label: 'Multiplication',
+    options: [
+      { id: 'mul-facts', label: 'Facts (1-digit × 1-digit)' },
+      { id: 'mul-2', label: '2-digit × 1-digit' },
+      { id: 'mul-3', label: '3-digit × 1-digit' },
+      { id: 'mul-4', label: '4-digit × 1-digit' },
+    ],
+    make: (rng, opt, n) => (opt === 'mul-facts'
+      ? mathItems(math.multiplication(rng, { mode: 'facts', factor: 'all', range: '12', special: true, count: n }))
+      : mathItems(math.multiplication(rng, { mode: 'multi', top: String(digitsOf(opt)), bottom: '1', special: false, count: n }))),
+  },
+  {
+    id: 'division', label: 'Division',
+    options: [
+      { id: 'div-facts', label: 'Facts (1-digit ÷ 1-digit)' },
+      { id: 'div-2', label: '2-digit ÷ 1-digit' },
+      { id: 'div-3', label: '3-digit ÷ 1-digit' },
+      { id: 'div-4', label: '4-digit ÷ 1-digit' },
+      { id: 'div-42', label: '4-digit ÷ 2-digit' },
+    ],
+    make: (rng, opt, n) => {
+      if (opt === 'div-facts') return mathItems(math.division(rng, { mode: 'facts', divisor: 'all', range: '12', special: false, count: n }));
+      const [dd, vd] = opt === 'div-42' ? [4, 2] : [digitsOf(opt), 1];
+      return mathItems(longDivProblems(rng, dd, vd, n));
     },
   },
+  { id: 'fractions', label: 'Adding fractions', make: (rng, _o, n) => mathItems(fractionProblems(rng, { op: 'add', den: 'unlike', form: 'proper', maxDen: 8, count: n })) },
+  { id: 'decimals', label: 'Adding decimals', make: (rng, _o, n) => mathItems(decimals(rng, { op: 'add', places: '2', digits: 2, second: 'whole', addends: 2, count: n })) },
+  { id: 'place-value', label: 'Place value', make: (rng, _o, n) => placeItems(numberSense.placeValue(rng, { grade: MIX_GRADE, digits: 6, numbers: 'whole', decimals: 'mixed', kind: 'mixed', count: n })) },
+  { id: 'rounding', label: 'Rounding', make: (rng, _o, n) => roundItems(numberSense.rounding(rng, { grade: MIX_GRADE, digits: 6, numbers: 'whole', decimals: 'mixed', place: 'mixed', count: n })) },
+  {
+    id: 'word-problems', label: 'Word problems',
+    make: (rng, _o, n) => {
+      const r = wp.wordProblems(rng, { grade: MIX_GRADE, level: 'mixed', op: 'mixed', kind: 'whole', steps: 'mixed', count: n });
+      return r.error ? [] : r.problems.map((p) => ({ prompt: p.text, answer: p.answerText, layout: 'block' }));
+    },
+  },
+  // the newer math pages: powers of 10, telling time, money and measurement
+  ...PAGES.map((p) => ({ id: p.id, label: p.label, options: p.options, make: p.make })),
 ];
 
-// Reading: phonics categories and sight-word lists. Their grade bands follow the forms' own guidance.
-const READING_BANDS = { 'pre-primer': [1, 1], primer: [1, 2], first: [1, 2], second: [2, 3], third: [3, 4] };
-const PHONICS = CATEGORIES.map((c) => {
-  const [min, max] = bandOf(c.grades);
-  return {
-    id: `phonics-${c.id}`, label: `Phonics: ${c.name.split(' (')[0]}`, min, max,
-    run: (rng, g, n) => ({ items: phonics(rng, { category: c.id, subtype: 'all', count: n, mix: 'mixed' }).words.map((w) => ({ prompt: w.word, answer: w.nonsense ? 'silly word' : 'real word', layout: 'none' })) }),
-  };
-});
-const SIGHT = LISTS.filter((l) => READING_BANDS[l.id]).map((l) => {
-  const [min, max] = READING_BANDS[l.id];
-  return {
-    id: `sight-${l.id}`, label: `Sight words: ${l.name}`, min, max,
-    run: (rng, g, n) => ({ items: sightWords(rng, { list: l.id, count: String(n), order: 'random' }).words.map((w) => ({ prompt: w, answer: null, layout: 'none' })) }),
-  };
-});
+// Reading: phonics categories (real words only, so no nonsense words on a mixed sheet) and sight-word lists
+const READING_BANDS = { 'pre-primer': true, primer: true, first: true, second: true, third: true };
+const PHONICS = CATEGORIES.map((c) => ({
+  id: `phonics-${c.id}`, label: `Phonics: ${c.name.split(' (')[0]}`,
+  make: (rng, _o, n) => phonics(rng, { category: c.id, subtype: 'all', count: n, mix: 'real' }).words.map((w) => ({ prompt: w.word, answer: null, layout: 'none' })),
+}));
+const SIGHT = LISTS.filter((l) => READING_BANDS[l.id]).map((l) => ({
+  id: `sight-${l.id}`, label: `Sight words: ${l.name}`,
+  make: (rng, _o, n) => sightWords(rng, { list: l.id, count: String(n), order: 'random' }).words.map((w) => ({ prompt: w, answer: null, layout: 'none' })),
+}));
 
+// Language: each topic, written at the levels chosen on the form (ctx.levels)
 const LANGUAGE = TOPICS.map((t) => ({
-  id: `language-${t.id}`, label: t.name, min: t.min, max: t.max, note: t.note,
-  run: (rng, g, n) => {
-    const r = language(rng, { topic: t.id, grade: g, count: n });
-    return { items: r.items.map((it) => ({ instruction: it.instruction, prompt: it.prompt, answer: it.answer, layout: it.block ? 'stack' : 'inline' })) };
+  id: `language-${t.id}`, label: t.name, note: t.note,
+  make: (rng, _o, n, ctx) => {
+    const r = language(rng, { topic: t.id, levels: ctx.levels || LEVEL_IDS, count: n });
+    return r.items.map((it) => ({ instruction: it.instruction, prompt: it.prompt, answer: it.answer, layout: it.block ? 'stack' : 'inline' }));
   },
 }));
 
@@ -80,12 +125,18 @@ const GROUPS = [
 ];
 const ALL = GROUPS.flatMap((g) => g.skills);
 const byId = new Map(ALL.map((s) => [s.id, s]));
+// every size or type checkbox, keyed by its own id
+const OPTION_IDS = new Set(ALL.flatMap((s) => (s.options || []).map((o) => o.id)));
 
 // Keeps known, unique skill ids in the order chosen, up to MAX_SKILLS. Unknown ids are dropped.
 function parseSkills(raw) {
   const list = [].concat(raw || []).map(String);
   const ids = [...new Set(list)].filter((id) => byId.has(id));
   return { ids: ids.slice(0, MAX_SKILLS), dropped: ids.length > MAX_SKILLS ? ids.length - MAX_SKILLS : 0 };
+}
+// Size and type options that were chosen (unknown ids dropped; each skill uses only its own options)
+function parseOptions(raw) {
+  return [...new Set([].concat(raw || []).map(String))].filter((id) => OPTION_IDS.has(id));
 }
 
 // Page planning for one letter sheet, front and back. Heights are in inches and deliberately a little generous:
@@ -99,9 +150,11 @@ function itemHeight(it) {
   const text = it.layout === 'inline' ? `${it.prompt} ______` : it.prompt;
   h += linesOf(text, 32) * 0.27;
   if (it.layout === 'stack' || it.layout === 'block') h += 0.4;
+  if (it.layout === 'clock') h += 1.9; // the clock face, then the answer line
   return h;
 }
-const sectionHeadHeight = (sec) => 0.55 + (sec.note ? linesOf(sec.note, 50) * 0.24 : 0);
+// A heading wraps on print (14pt, about 24 characters a line in a column) and so does the note (about 38 characters a line)
+const sectionHeadHeight = (sec) => 0.3 + linesOf(sec.label, 24) * 0.27 + (sec.note ? linesOf(sec.note, 38) * 0.24 : 0);
 
 // Packs sections into at most PAGE_CAP.length pages. A section may run onto the back; its heading then repeats as "(continued)".
 // Returns null when the content does not fit on two sides.
@@ -131,30 +184,33 @@ function paginate(sections) {
   return pages;
 }
 
-// Every skill can be chosen. A skill whose band does not include the grade is written at the nearest level in its band,
-// and the section says so. If the chosen number of problems per skill will not fit on two sides, it steps down (never below 2).
-function buildSections(rng, { skills, grade, per }) {
+// Builds one section per chosen skill. A skill with options is labelled with the options it uses.
+function buildSections(rng, { skills, opts, levels, n }) {
   const sections = []; const skipped = [];
   for (const id of skills) {
     const s = byId.get(id);
     if (!s) continue;
-    const level = Math.min(Math.max(grade, s.min), s.max);
-    const r = s.run(rng, level, per);
-    if (r.error) { skipped.push({ label: s.label, reason: r.error }); continue; }
-    const note = [s.note, level !== grade ? `Written at grade ${level} level (this skill is for grades ${s.min === s.max ? s.min : `${s.min} to ${s.max}`}).` : ''].filter(Boolean).join(' ');
-    sections.push({ id, label: s.label, note, items: r.items.map((it, i) => ({ ...it, n: i + 1 })) });
+    const optIds = s.options ? chooseOptions(s.options, opts) : [null];
+    const items = runSkill(rng, s, optIds, n, { levels });
+    if (!items.length) { skipped.push({ label: s.label, reason: 'no problems could be written' }); continue; }
+    // the heading is the skill; the sizes or types chosen go in the note under it
+    const optText = s.options ? s.options.filter((o) => optIds.includes(o.id)).map((o) => o.label).join(', ') : '';
+    const note = [optText ? `Chosen: ${optText}.` : '', s.note || ''].filter(Boolean).join(' ');
+    sections.push({ id, label: s.label, note, items: items.map((it, i) => ({ ...it, n: i + 1 })) });
   }
   return { sections, skipped };
 }
 
-function build(rng, { skills, grade, per }) {
+// Five problems per skill. If that will not fit on two sides, the count steps down (never below 2) and `reduced` is set.
+function build(rng, { skills, opts = [], levels = LEVEL_IDS, per = PER_SKILL }) {
+  const chosenLevels = parseLevels(levels);
   for (let p = per; p >= 2; p--) {
-    const { sections, skipped } = buildSections(rng, { skills, grade, per: p });
-    if (!sections.length) return { sections, pages: [], skipped, per: p, reduced: false, error: null };
+    const { sections, skipped } = buildSections(rng, { skills, opts, levels: chosenLevels, n: p });
+    if (!sections.length) return { sections, pages: [], skipped, per: p, reduced: false, levels: chosenLevels, error: null };
     const pages = paginate(sections);
-    if (pages) return { sections, pages, skipped, per: p, reduced: p < per, error: null };
+    if (pages) return { sections, pages, skipped, per: p, reduced: p < per, levels: chosenLevels, error: null };
   }
-  return { sections: [], pages: [], skipped: [], per, reduced: false, error: 'Too many skills for two sides of one sheet. Choose fewer skills, or fewer problems each.' };
+  return { sections: [], pages: [], skipped: [], per, reduced: false, levels: chosenLevels, error: 'Too many skills for two sides of one sheet. Choose fewer skills, or fewer sizes and types.' };
 }
 
-module.exports = { build, paginate, itemHeight, parseSkills, GROUPS, MAX_SKILLS, PER_SKILL, byId };
+module.exports = { build, buildSections, paginate, itemHeight, sectionHeadHeight, parseSkills, parseOptions, GROUPS, MAX_SKILLS, PER_SKILL, byId, ALL };

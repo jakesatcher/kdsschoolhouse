@@ -1,0 +1,23 @@
+<%- include('../partials/head') %>
+<h1><%= title %></h1>
+<p class="lead"><%= lead %></p>
+<div class="card">
+  <form method="get" action="/math/<%= page.id %>/worksheet" class="settings">
+    <%- include('../partials/errors', { errors: [] }) %>
+    <fieldset class="mix-group">
+      <legend>Include</legend>
+      <div class="mix-skills">
+        <% page.options.forEach(function (o) { %>
+        <label class="skill-pick"><input type="checkbox" name="opt" value="<%= o.id %>" <%= chosen.includes(o.id) ? 'checked' : '' %>> <span><%= o.label %></span></label>
+        <% }) %>
+      </div>
+    </fieldset>
+    <label>Problems
+      <select name="count"><% [5, 10, 15, 20, 30, 40].forEach(function (n) { %><option value="<%= n %>" <%= String(q.count || 20) === String(n) ? 'selected' : '' %>><%= n %></option><% }) %></select>
+    </label>
+    <label class="check"><input type="hidden" name="key" value="0"><input type="checkbox" name="key" value="1" checked> Include answer key</label>
+    <button type="submit">Create worksheet</button>
+  </form>
+</div>
+<p class="muted small-text">Every click makes a new worksheet. Use <a href="/mix">Mixed Practice</a> to combine several skills on one page.</p>
+<%- include('../partials/foot') %>

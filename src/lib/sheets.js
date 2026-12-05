@@ -14,13 +14,14 @@ const wp = require('./generators/wordProblems');
 const { phonics } = require('./generators/phonics');
 const { sightWords } = require('./generators/sight');
 const { writing, TYPES: WRITING_TYPES } = require('./generators/writing');
-const { language } = require('./generators/language');
+const { language, levelName } = require('./generators/language');
 const mix = require('./mix');
+const mathPages = require('./mathPages');
 
 const MATH_TYPES = { addition: 'Addition', subtraction: 'Subtraction', multiplication: 'Multiplication', division: 'Division', 'fast-facts-multiplication': 'Fast Facts: Multiplication', 'fast-facts-division': 'Fast Facts: Division', decimals: 'Decimals', fractions: 'Fractions', 'place-value': 'Place Value', rounding: 'Rounding', 'spiral-review': 'Spiral Review', 'word-problems': 'Word Problems' };
 
 const WORKSHEET_RE = [
-  /^\/math\/(addition|subtraction|multiplication|division|fast-facts-multiplication|fast-facts-division|decimals|fractions|place-value|rounding|spiral-review|word-problems)\/worksheet$/,
+  /^\/math\/(addition|subtraction|multiplication|division|fast-facts-multiplication|fast-facts-division|decimals|fractions|place-value|rounding|spiral-review|word-problems|powers-of-ten|telling-time|money|measurement)\/worksheet$/,
   /^\/reading\/phonics\/worksheet$/,
   /^\/reading\/sight-words\/worksheet$/,
   /^\/writing\/worksheet$/,
@@ -59,6 +60,17 @@ function build(pathname, q) {
   const seed = validSeed(q) || newSeed();
   const rng = makeRng(seed);
   let m;
+
+  // The newer math pages (powers of 10, telling time, money, measurement): sizes or types as checkboxes, one list of problems
+  if ((m = /^\/math\/([a-z-]+)\/worksheet$/.exec(pathname)) && mathPages.pageById.has(m[1])) {
+    const page = mathPages.pageById.get(m[1]);
+    const chosen = mathPages.chooseOptions(page.options, q.opt);
+    const count = intIn(q.count, 5, 50, 20);
+    const items = mathPages.runSkill(rng, { make: page.make }, chosen, count).map((it, i) => ({ ...it, n: i + 1 }));
+    const subtitle = `${page.label}: ${page.options.filter((o) => chosen.includes(o.id)).map((o) => o.label).join(', ')}`;
+    const meta = { subject: 'math', kind: m[1], title: `${page.title} Worksheet`, formPath: `/math/${m[1]}`, seed };
+    return { ...meta, subtitle, partial: 'items', locals: { title: meta.title, seed, subtitle, sections: [{ id: page.id, label: page.title, note: '', items }], skipped: [], includeKey: flag(q.key, true) } };
+  }
 
   if ((m = /^\/math\/([a-z-]+)\/worksheet$/.exec(pathname)) && MATH_TYPES[m[1]]) {
     const type = m[1];
@@ -203,12 +215,11 @@ function build(pathname, q) {
   }
 
   if (pathname === '/language/worksheet') {
-    const grade = intIn(q.grade, 1, 5, 3);
     const meta = { subject: 'language', kind: 'language', title: 'Language Worksheet', formPath: '/language', seed };
-    const r = language(rng, { topic: str(q.topic), grade, count: intIn(q.count, 4, 20, 10) });
+    const r = language(rng, { topic: str(q.topic), levels: [].concat(q.level || []), count: intIn(q.count, 4, 20, 10) });
     if (r.error) return { ...meta, error: r.error };
-    const subtitle = `Grade ${grade} · ${r.topic.name}`;
-    const section = { id: r.topic.id, label: r.topic.name, note: r.topic.note, items: r.items.map((it, i) => ({ n: i + 1, instruction: it.instruction, prompt: it.prompt, answer: it.answer, layout: it.block ? 'stack' : 'inline' })) };
+    const subtitle = `${r.levels.map(levelName).join(', ')} · ${r.topic.name}`;
+    const section = { id: r.topic.id, label: r.topic.name, note: `${r.topic.note} Levels: ${r.levels.map(levelName).join(', ')}.`, items: r.items.map((it, i) => ({ n: i + 1, instruction: it.instruction, prompt: it.prompt, answer: it.answer, layout: it.block ? 'stack' : 'inline' })) };
     return { ...meta, subtitle, partial: 'items', locals: { title: meta.title, seed, subtitle, sections: [section], skipped: [], includeKey: flag(q.key, true) } };
   }
 
@@ -216,12 +227,10 @@ function build(pathname, q) {
     const meta = { subject: 'mixed', kind: 'mix', title: 'Mixed Practice Worksheet', formPath: '/mix', seed };
     const { ids } = mix.parseSkills(q.skill);
     if (!ids.length) return { ...meta, error: 'Choose at least one skill.' };
-    const grade = intIn(q.grade, 1, 5, 3);
-    const per = intIn(q.per, 2, 12, 6);
-    const out = mix.build(rng, { skills: ids, grade, per });
+    const out = mix.build(rng, { skills: ids, opts: mix.parseOptions(q.opt), levels: [].concat(q.level || []) });
     if (out.error) return { ...meta, error: out.error };
-    if (!out.sections.length) return { ...meta, error: `None of the chosen skills could be written for grade ${grade}. Choose other skills.` };
-    const subtitle = `Grade ${grade} · ${out.sections.length} skill${out.sections.length === 1 ? '' : 's'}, ${out.per} problems each${out.reduced ? ' (reduced to fit two sides)' : ''}`;
+    if (!out.sections.length) return { ...meta, error: 'None of the chosen skills could be written. Choose other skills, or other sizes and types.' };
+    const subtitle = `${out.sections.length} skill${out.sections.length === 1 ? '' : 's'}, ${out.per} problems each${out.reduced ? ' (reduced to fit two sides)' : ''}`;
     return { ...meta, subtitle, partial: 'items', locals: { title: meta.title, seed, subtitle, sections: out.sections, pages: out.pages, skipped: out.skipped, includeKey: flag(q.key, true) } };
   }
 
@@ -237,7 +246,7 @@ function build(pathname, q) {
 
 // Re-builds a sheet from a stored URL. Returns null unless the URL is a pinned (seeded) worksheet we recognise.
 function fromUrl(url) {
-  if (typeof url !== 'string' || url.length > 600 || !url.startsWith('/') || url.startsWith('//')) return null;
+  if (typeof url !== 'string' || url.length > 1500 || !url.startsWith('/') || url.startsWith('//')) return null;
   const [pathname, search = ''] = url.split('?');
   if (!isSheetPath(pathname)) return null;
   const q = querystring.parse(search);

@@ -1,18 +1,21 @@
 <%- include('../partials/head') %>
 <h1>Language</h1>
-<p class="lead">Sentences, capital letters, punctuation and grammar. Each worksheet mixes identify and correct questions at the grade you choose. Every answer key is exact.</p>
+<p class="lead">Sentences, capital letters, punctuation and grammar. Each worksheet mixes identify and correct questions, written at the levels you tick. Every sentence is an everyday one, and every answer key is exact.</p>
 <div class="card">
   <form method="get" action="/language/worksheet" class="settings">
     <%- include('../partials/errors', { errors: [] }) %>
     <label>Skill
       <select name="topic" required>
         <option value="">Choose a skill…</option>
-        <% topics.forEach(function (t) { %><option value="<%= t.id %>" <%= q.topic === t.id ? 'selected' : '' %>><%= t.name %> (grades <%= t.min %>–<%= t.max %>)</option><% }) %>
+        <% topics.forEach(function (t) { %><option value="<%= t.id %>" <%= q.topic === t.id ? 'selected' : '' %>><%= t.name %></option><% }) %>
       </select>
     </label>
-    <label>Grade
-      <select name="grade"><% grades.forEach(function (g) { %><option value="<%= g %>" <%= String(q.grade || 3) === String(g) ? 'selected' : '' %>>Grade <%= g %></option><% }) %></select>
-    </label>
+    <fieldset class="level-group">
+      <legend>Levels</legend>
+      <% levels.forEach(function (lv) { %>
+      <label class="level-pick"><input type="checkbox" name="level" value="<%= lv.id %>" <%= selectedLevels.includes(lv.id) ? 'checked' : '' %>> <span><%= lv.name %></span> <small class="muted"><%= lv.note %></small></label>
+      <% }) %>
+    </fieldset>
     <label>Questions
       <select name="count"><% [4, 6, 8, 10, 12, 16, 20].forEach(function (n) { %><option value="<%= n %>" <%= String(q.count || 10) === String(n) ? 'selected' : '' %>><%= n %></option><% }) %></select>
     </label>

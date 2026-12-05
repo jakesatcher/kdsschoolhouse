@@ -360,7 +360,7 @@ test('Spiral Review sheets can be saved to the library and re-opened by URL', as
   assert.ok(sheets.fromUrl('/math/spiral-review/worksheet?grade=5&test=3&seed=42&key=1'));
   assert.ok(sheets.fromUrl('/math/spiral-review/worksheet?grade=4&test=30&seed=42&pages=2'));
   assert.strictEqual(sheets.fromUrl('/math/spiral-review/worksheet?grade=5&test=3'), null, 'unpinned sheets are not saved');
-  assert.strictEqual(sheets.fromUrl('/math/spiral-review/worksheet?grade=5&test=3&seed=1&x=' + 'a'.repeat(700)), null);
+  assert.strictEqual(sheets.fromUrl('/math/spiral-review/worksheet?grade=5&test=3&seed=1&x=' + 'a'.repeat(1600)), null);
 });
 
 test('older saved links that use ?test= still open the same practice sheet', () => {

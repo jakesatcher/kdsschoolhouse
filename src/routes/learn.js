@@ -13,6 +13,7 @@ const { LISTS } = require('../lib/generators/sight');
 const { TYPES: WRITING_TYPES } = require('../lib/generators/writing');
 const scope = require('../lib/generators/scope');
 const mix = require('../lib/mix');
+const mathPages = require('../lib/mathPages');
 const language = require('../lib/generators/language');
 
 const router = express.Router();
@@ -38,11 +39,24 @@ const phonicsForm = (res, q, error) => {
   res.status(error ? 422 : 200).render('learn/phonics-form', { title: 'Phonics', categories: CATEGORIES, guide: scope.readingGuide, q, sel: { category, subtype }, error });
 };
 const sightForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/sight-form', { title: 'Sight Words', lists: LISTS, q, error });
-const languageForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/language-form', { title: 'Language', topics: language.TOPICS, grades: GRADES, guide: scope.readingGuide, q, error });
-const mixForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/mix-form', { title: 'Mixed Practice', groups: mix.GROUPS, grades: GRADES, maxSkills: mix.MAX_SKILLS, perSkill: mix.PER_SKILL, selected: [].concat(q.skill || []).map(String), q, error });
+const languageForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/language-form', { title: 'Language', topics: language.TOPICS, levels: language.LEVELS, selectedLevels: language.parseLevels(q.level), guide: scope.readingGuide, q, error });
+const mixForm = (res, q, error) => res.status(error ? 422 : 200).render('learn/mix-form', {
+  title: 'Mixed Practice', groups: mix.GROUPS, maxSkills: mix.MAX_SKILLS,
+  selected: [].concat(q.skill || []).map(String), selectedOpts: [].concat(q.opt || []).map(String),
+  levels: language.LEVELS, selectedLevels: language.parseLevels(q.level), q, error,
+});
+// The newer math pages: sizes or types as checkboxes (the first is checked when none is chosen)
+const mathPageForm = (res, id, q, error) => {
+  const page = mathPages.pageById.get(id);
+  const chosen = mathPages.chooseOptions(page.options, q.opt);
+  res.status(error ? 422 : 200).render('learn/math-page-form', { title: page.title, page, chosen, lead: page.lead, guide: scope.mathGuide, q, error });
+};
 
 router.get('/math', (req, res) => res.redirect('/math/addition'));
-router.get('/math/:type', (req, res, next) => (MATH_TYPES[req.params.type] ? mathForm(res, req.params.type, req.query) : next()));
+router.get('/math/:type', (req, res, next) => {
+  if (mathPages.pageById.has(req.params.type)) return mathPageForm(res, req.params.type, req.query);
+  return MATH_TYPES[req.params.type] ? mathForm(res, req.params.type, req.query) : next();
+});
 router.get('/reading/phonics', (req, res) => phonicsForm(res, req.query));
 router.get('/reading/sight-words', (req, res) => sightForm(res, req.query));
 router.get('/language', (req, res) => languageForm(res, req.query));

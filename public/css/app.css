@@ -361,6 +361,22 @@ html.ff-opendyslexic body { letter-spacing: 0; word-spacing: 0; }
 .mx-key li { break-inside: avoid; }
 .mix-actions button { background: none; color: var(--link); padding: 0; border: 0; box-shadow: none; text-transform: none; text-decoration: underline; font-weight: 700; cursor: pointer; }
 .skill-pick small { white-space: nowrap; }
+/* sizes and types under a math skill, and the sentence levels under Language (all always available) */
+.skill-wrap { display: flex; flex-direction: column; gap: 2px; }
+.skill-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px 26px; }
+.opt-pick { display: flex; gap: 6px; align-items: center; font-size: .92rem; cursor: pointer; }
+.opt-pick input { width: 16px; height: 16px; accent-color: var(--pink-deep); }
+.mix-levels { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 2px 0 10px; }
+.mix-levels-label, .level-group legend { font-weight: 700; }
+.level-group { border: 0; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.level-group legend { width: 100%; padding: 0; margin-bottom: 2px; }
+.level-pick { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.level-pick input { width: 18px; height: 18px; accent-color: var(--pink-deep); }
+/* analog clock figure (inline SVG) and superscript exponents */
+.clock-fig { margin: 4px 0 2px; }
+.clock-fig svg { width: 1.5in; height: 1.5in; display: block; }
+.mx-fit .clock-fig svg { width: 1.35in; height: 1.35in; }
+sup { font-size: .7em; line-height: 0; vertical-align: .5em; }
 
 /* Mixed practice on one letter sheet, front and back. Prompts are 13pt (instructions 12pt) for easy reading.
    Printing uses a named letter page with a half-inch margin; the two columns fill the page height, and the planner keeps every item inside. */

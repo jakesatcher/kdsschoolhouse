@@ -17,8 +17,8 @@
       <li class="mx-<%= it.layout %>">
         <span class="mx-n"><%= it.n %>.</span>
         <% if (it.instruction) { %><span class="mx-ins"><%= it.instruction %></span> <% } %>
-        <span class="mx-prompt"><%= it.prompt %></span>
-        <% if (it.layout === 'inline') { %> <i class="blank mx-blank"></i><% } else if (it.layout === 'block' || it.layout === 'stack') { %><p class="answerline">Answer: <i class="blank"></i></p><% } %>
+        <span class="mx-prompt"><% if (it.promptHtml) { %><%- it.promptHtml %><% } else { %><%= it.prompt %><% } %></span>
+        <% if (it.layout === 'clock') { %><div class="clock-fig"><%- it.svg %></div><p class="answerline">Answer: <i class="blank"></i></p><% } else if (it.layout === 'inline') { %> <i class="blank mx-blank"></i><% } else if (it.layout === 'block' || it.layout === 'stack') { %><p class="answerline">Answer: <i class="blank"></i></p><% } %>
       </li>
       <% }) %>
     </ol>
@@ -32,7 +32,7 @@
   <h1>Answer Key</h1><p class="sheet-sub"><%= subtitle %></p>
   <% secs.forEach(function (sec) { var keyed = sec.items.filter(function (it) { return it.answer != null; }); if (!keyed.length) return; %>
     <h2 class="mx-head"><%= sec.label %></h2>
-    <ol class="keylist mx-key"><% keyed.forEach(function (it) { %><li><%= it.n %>. <strong><%= it.answer %></strong></li><% }) %></ol>
+    <ol class="keylist mx-key"><% keyed.forEach(function (it) { %><li><%= it.n %>. <strong><% if (it.answerHtml) { %><%- it.answerHtml %><% } else { %><%= it.answer %><% } %></strong></li><% }) %></ol>
   <% }) %>
 </article>
 <% } %>
