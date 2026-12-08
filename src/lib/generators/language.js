@@ -341,10 +341,29 @@ const POSS = {
 };
 // A list of three or four things and the words that start the sentence
 const COMMA = {
-  beginner: { frame: 'We bought', items: ['apples', 'bread', 'milk', 'juice', 'grapes', 'cheese', 'crackers', 'bananas'], n: 3 },
-  intermediate: { frame: 'For lunch we packed', items: ['sandwiches', 'apples', 'juice', 'cookies', 'crackers', 'carrots', 'grapes', 'pretzels'], n: 4 },
-  advanced: { frame: 'Our backpacks held', items: ['a map', 'a compass', 'a flashlight', 'a jacket', 'a water bottle', 'a rope', 'a first aid kit', 'some snacks'], n: 4 },
+  beginner: {
+    frames: ['We bought', 'Mom bought', 'At the store we got', 'For snack we had'],
+    items: ['apples', 'bread', 'milk', 'juice', 'grapes', 'cheese', 'crackers', 'bananas', 'eggs', 'carrots', 'rice', 'pears'], n: 3,
+  },
+  intermediate: {
+    frames: ['For lunch we packed', 'At the picnic we ate', 'For the trip we brought'],
+    items: ['sandwiches', 'apples', 'juice', 'cookies', 'crackers', 'carrots', 'grapes', 'pretzels', 'muffins', 'pears', 'raisins', 'pickles'], n: 4,
+  },
+  advanced: {
+    frames: ['Our backpacks held', 'The hikers packed', 'Before the trip we bought'],
+    items: ['a map', 'a compass', 'a flashlight', 'a jacket', 'a water bottle', 'a rope', 'a first aid kit', 'some snacks', 'a tent', 'a lantern', 'a whistle', 'a sleeping bag'], n: 4,
+  },
 };
+// A list of n items that this worksheet has not used yet as a set (the same items in another order count as a repeat)
+function freshList(rng, items, n, used) {
+  let list = [];
+  for (let tries = 0; tries < 30; tries++) {
+    list = shuffle(rng, items).slice(0, n);
+    const key = `list:${[...list].sort().join('|')}`;
+    if (!used.has(key)) { used.add(key); return list; }
+  }
+  return list;
+}
 
 // Each topic: an identify builder and a correct builder. Both take (rng, level, used) and return { instruction, prompt, answer, block }.
 // block = true puts the answer on its own line (long answers); otherwise the blank follows the prompt.
@@ -464,15 +483,19 @@ const TOPICS = [
   {
     id: 'commas-series', name: 'Commas in a list',
     note: 'Use a comma between items in a list and before the word "and".',
-    identify(rng, level) {
-      const { frame, items, n } = COMMA[level];
-      const list = shuffle(rng, items).slice(0, n);
-      if (rng() < 0.5) return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${listNoCommas(list)}.`, answer: 'yes', block: false };
-      return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${list[0]}.`, answer: 'no', block: false };
+    identify(rng, level, used) {
+      const { frames, items, n } = COMMA[level];
+      const frame = fresh(rng, frames, used);
+      if (rng() < 0.5) {
+        const list = freshList(rng, items, n, used);
+        return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${listNoCommas(list)}.`, answer: 'yes', block: false };
+      }
+      return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${fresh(rng, items, used)}.`, answer: 'no', block: false };
     },
-    correct(rng, level) {
-      const { frame, items, n } = COMMA[level];
-      const list = shuffle(rng, items).slice(0, n);
+    correct(rng, level, used) {
+      const { frames, items, n } = COMMA[level];
+      const frame = fresh(rng, frames, used);
+      const list = freshList(rng, items, n, used);
       return { instruction: 'Add the commas to the list.', prompt: `${frame} ${listNoCommas(list)}.`, answer: `${frame} ${listWithCommas(list)}.`, block: true };
     },
   },
