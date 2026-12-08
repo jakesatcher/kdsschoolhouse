@@ -12,7 +12,7 @@ const { fractionProblems } = require('./generators/fractionProblems');
 const wp = require('./generators/wordProblems');
 const { phonics, CATEGORIES } = require('./generators/phonics');
 const { sightWords, LISTS } = require('./generators/sight');
-const { language, TOPICS, LEVEL_IDS, parseLevels } = require('./generators/language');
+const { language, createRecord, TOPICS, LEVEL_IDS, parseLevels } = require('./generators/language');
 const { PAGES, chooseOptions, runSkill } = require('./mathPages');
 
 const MAX_SKILLS = 12;
@@ -113,7 +113,7 @@ const SIGHT = LISTS.filter((l) => READING_BANDS[l.id]).map((l) => ({
 const LANGUAGE = TOPICS.map((t) => ({
   id: `language-${t.id}`, label: t.name, note: t.note,
   make: (rng, _o, n, ctx) => {
-    const r = language(rng, { topic: t.id, levels: ctx.levels || LEVEL_IDS, count: n });
+    const r = language(rng, { topic: t.id, levels: ctx.levels || LEVEL_IDS, count: n, record: ctx.record });
     return r.items.map((it) => ({ instruction: it.instruction, prompt: it.prompt, answer: it.answer, layout: it.block ? 'stack' : 'inline' }));
   },
 }));
@@ -187,11 +187,13 @@ function paginate(sections) {
 // Builds one section per chosen skill. A skill with options is labelled with the options it uses.
 function buildSections(rng, { skills, opts, levels, n }) {
   const sections = []; const skipped = [];
+  // one record for the whole sheet, so no sentence repeats between two language skills
+  const record = createRecord();
   for (const id of skills) {
     const s = byId.get(id);
     if (!s) continue;
     const optIds = s.options ? chooseOptions(s.options, opts) : [null];
-    const items = runSkill(rng, s, optIds, n, { levels });
+    const items = runSkill(rng, s, optIds, n, { levels, record });
     if (!items.length) { skipped.push({ label: s.label, reason: 'no problems could be written' }); continue; }
     // the heading is the skill; the sizes or types chosen go in the note under it
     const optText = s.options ? s.options.filter((o) => optIds.includes(o.id)).map((o) => o.label).join(', ') : '';

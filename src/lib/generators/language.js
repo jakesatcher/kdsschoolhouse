@@ -38,6 +38,12 @@ function fresh(rng, pool, used) {
   return choice;
 }
 
+// A record holds what one worksheet has already used. Mixed practice shares one record across its language skills,
+// so a sentence cannot repeat between two skills on the same sheet.
+function createRecord() {
+  return { used: new Set(), seen: new Set(), scenes: [] };
+}
+
 // ---------- repeat check: the scene words of an item ----------
 // Two items on one sheet may not share two or more scene words, so "ate lunch" cannot show up twice in different wording.
 // Names, pronouns, filler words and time words are ignored, and verb forms are reduced to a base form (ate -> eat, walked -> walk).
@@ -141,9 +147,9 @@ const JOIN = {
     ['I wanted to play outside.', 'It was raining.', 'but'], ['Dad made soup.', 'It was hot and good.', 'and'],
     ['I like cats.', 'My sister likes dogs.', 'but'], ['Ben has a red ball.', 'He lost it at the park.', 'but'],
     ['We built a fort.', 'Then we went outside to play.', 'and'], ['The bus was late.', 'We still got to school on time.', 'but'],
-    ['The baby is sleeping.', 'We will be quiet.', 'and'], ['Sam can jump high.', 'Sam cannot reach the top shelf.', 'but'],
+    ['The baby is sleeping.', 'We will be quiet.', 'and'], ['Sam can jump high.', 'He cannot reach the top shelf.', 'but'],
     ['Tom has a bike.', 'He rides it to the park.', 'and'], ['The cat is sleeping.', 'The dog is awake.', 'but'],
-    ['I like the rain.', 'Mom likes the sun.', 'but'], ['We ate pizza for dinner.', 'We had ice cream too.', 'and'],
+    ['I like the rain.', 'My mom likes the sun.', 'but'], ['We ate pizza for dinner.', 'We had ice cream too.', 'and'],
   ],
   intermediate: [
     ['My brother made pancakes for breakfast.', 'He burned the first one.', 'but'], ['The soccer game started at ten.', 'The field was muddy from the rain.', 'but'],
@@ -524,15 +530,15 @@ const TOPICS = [
       const frame = fresh(rng, frames, used);
       if (rng() < 0.5) {
         const list = freshList(rng, items, n, used);
-        return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${listNoCommas(list)}.`, answer: 'yes', block: false };
+        return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${listNoCommas(list)}.`, answer: 'yes', block: false, scene: frame };
       }
-      return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${fresh(rng, items, used)}.`, answer: 'no', block: false };
+      return { instruction: 'Does this sentence have a list that needs commas? Write yes or no.', prompt: `${frame} ${fresh(rng, items, used)}.`, answer: 'no', block: false, scene: frame };
     },
     correct(rng, level, used) {
       const { frames, items, n } = COMMA[level];
       const frame = fresh(rng, frames, used);
       const list = freshList(rng, items, n, used);
-      return { instruction: 'Add the commas to the list.', prompt: `${frame} ${listNoCommas(list)}.`, answer: `${frame} ${listWithCommas(list)}.`, block: true };
+      return { instruction: 'Add the commas to the list.', prompt: `${frame} ${listNoCommas(list)}.`, answer: `${frame} ${listWithCommas(list)}.`, block: true, scene: frame };
     },
   },
   {
@@ -573,30 +579,36 @@ function parseLevels(raw) {
 
 // Makes `count` items for one topic, alternating identify and correct, cycling through the chosen levels,
 // with no repeated prompts and no pool entry reused until the pool runs out. Each item records its level.
-function language(rng, { topic, levels = LEVEL_IDS, count = 10 }) {
+function language(rng, { topic, levels = LEVEL_IDS, count = 10, record = createRecord() }) {
   const t = topicById(topic);
   if (!t) return { items: [], error: 'Choose a language skill.' };
   const chosen = parseLevels(levels);
-  const items = []; const seen = new Set(); const used = new Set(); const scenes = [];
-  // First pass: no two items may share two scene words. If a small pool cannot fill the sheet that way,
-  // the limit is relaxed to three shared words, and then to none, so the sheet is still complete.
-  for (const limit of [2, 3, Infinity]) {
+  const items = []; const { seen, used, scenes } = record;
+  // First pass: no two items may share a scene word. If a small pool cannot fill the sheet that way,
+  // the limit is relaxed to two shared words, then to any, so the sheet is still complete.
+  for (const limit of [1, 2, Infinity]) {
     for (let tries = 0; items.length < count && tries < count * 200; tries++) {
       const i = items.length;
-      // each level gets an identify item and a correct item in turn (a pair per level), so no level is only one kind
-      const level = chosen[Math.floor(i / 2) % chosen.length];
       const kind = i % 2 === 0 ? 'identify' : 'correct';
-      const made = kind === 'identify' ? t.identify(rng, level, used) : t.correct(rng, level, used);
-      if (seen.has(made.prompt)) continue;
-      const words = sceneWords(made.prompt);
-      if (mostShared(scenes, words) >= limit) continue;
-      seen.add(made.prompt);
-      scenes.push(words);
-      items.push({ ...made, kind, level });
+      // each level gets an identify item and a correct item in turn (a pair per level), so no level is only one kind.
+      // If that level has no fresh sentence left, the other chosen levels are tried before the item is given up.
+      const preferred = Math.floor(i / 2) % chosen.length;
+      for (let k = 0; k < chosen.length && items.length === i; k++) {
+        const level = chosen[(preferred + k) % chosen.length];
+        const made = kind === 'identify' ? t.identify(rng, level, used) : t.correct(rng, level, used);
+        if (seen.has(made.prompt)) continue;
+        // a topic can name the words that make up the scene (commas: the opening phrase), otherwise the whole prompt
+        const { scene, ...rest } = made;
+        const words = sceneWords(scene || made.prompt);
+        if (mostShared(scenes, words) >= limit) continue;
+        seen.add(made.prompt);
+        scenes.push(words);
+        items.push({ ...rest, kind, level });
+      }
     }
     if (items.length >= count) break;
   }
   return { items, error: null, topic: t, levels: chosen };
 }
 
-module.exports = { language, topicById, parseLevels, levelName, TOPICS, LEVELS, LEVEL_IDS, NAMES };
+module.exports = { language, createRecord, sceneWords, mostShared, topicById, parseLevels, levelName, TOPICS, LEVELS, LEVEL_IDS, NAMES };

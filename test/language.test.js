@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { request, db, createApp, resetDb, createUser, login } = require('./helpers');
-const { language, TOPICS, LEVEL_IDS, parseLevels } = require('../src/lib/generators/language');
+const { language, createRecord, sceneWords, mostShared, TOPICS, LEVEL_IDS, parseLevels } = require('../src/lib/generators/language');
 const { makeRng } = require('../src/lib/generators/rng');
 const { phonics } = require('../src/lib/generators/phonics');
 const mix = require('../src/lib/mix');
@@ -23,13 +23,32 @@ test('every grammar topic: alternates identify and correct items, has answers, a
   }
 });
 
-test('the chosen levels cycle through the items, and every item records its level', () => {
+test('the chosen levels are all used, identify and correct alternate, and every item records its level', () => {
   const r = language(makeRng(2), { topic: 'parts-of-speech', levels: ['beginner', 'advanced'], count: 8 });
-  // a pair of items (identify, correct) for each level in turn
-  assert.deepStrictEqual(r.items.map((i) => i.level), ['beginner', 'beginner', 'advanced', 'advanced', 'beginner', 'beginner', 'advanced', 'advanced']);
   assert.deepStrictEqual(r.items.map((i) => i.kind), ['identify', 'correct', 'identify', 'correct', 'identify', 'correct', 'identify', 'correct']);
+  assert.ok(r.items.every((i) => ['beginner', 'advanced'].includes(i.level)), 'every item has a chosen level');
+  for (const level of ['beginner', 'advanced']) assert.ok(r.items.filter((i) => i.level === level).length >= 2, level);
   const all = language(makeRng(2), { topic: 'capitals', levels: LEVEL_IDS, count: 9 });
   assert.deepStrictEqual(new Set(all.items.map((i) => i.level)), new Set(LEVEL_IDS));
+});
+
+// No two items on one sheet may share a scene word (any sentence, any topic), so one scene cannot appear twice.
+test('no two items on a worksheet share a scene word, in any topic, or across mixed language skills', () => {
+  for (const t of TOPICS) {
+    for (let seed = 1; seed <= 10; seed++) {
+      const items = language(makeRng(seed), { topic: t.id, levels: LEVEL_IDS, count: 12 }).items;
+      assert.strictEqual(items.length, 12, `${t.id} seed ${seed} count`);
+      if (t.id === 'commas-series') continue; // list items share foods by design; the opening phrase is what must not repeat
+      const words = items.map((i) => sceneWords(i.prompt));
+      for (let a = 0; a < words.length; a++) for (let b = 0; b < a; b++) assert.strictEqual(mostShared([words[b]], words[a]), 0, `${t.id} seed ${seed}: ${items[b].prompt} / ${items[a].prompt}`);
+    }
+  }
+  for (let seed = 1; seed <= 20; seed++) {
+    const rng = makeRng(seed); const record = createRecord(); const all = [];
+    for (const topic of ['sentence-parts', 'capitals', 'end-marks', 'parts-of-speech', 'subject-verb', 'apostrophes', 'sentence-types', 'compound', 'run-ons']) all.push(...language(rng, { topic, levels: LEVEL_IDS, count: 2, record }).items);
+    const words = all.map((i) => sceneWords(i.prompt));
+    for (let a = 0; a < words.length; a++) for (let b = 0; b < a; b++) assert.strictEqual(mostShared([words[b]], words[a]), 0, `mixed seed ${seed}: ${all[b].prompt} / ${all[a].prompt}`);
+  }
 });
 
 test('no levels chosen means all three, and an unknown skill is refused', () => {
