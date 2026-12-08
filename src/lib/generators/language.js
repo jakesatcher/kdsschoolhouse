@@ -38,11 +38,40 @@ function fresh(rng, pool, used) {
   return choice;
 }
 
+// ---------- repeat check: the scene words of an item ----------
+// Two items on one sheet may not share two or more scene words, so "ate lunch" cannot show up twice in different wording.
+// Names, pronouns, filler words and time words are ignored, and verb forms are reduced to a base form (ate -> eat, walked -> walk).
+const NAME_WORDS = new Set(names.ALL.map((n) => n.toLowerCase()));
+const SCENE_STOP = new Set(('the a an and or was is are were be been to of in on at for with from by after before every each this that it its they them their '
+  + 'we our us i my me you your he she his her him has had have did do does not but so then when because than very too all some one two three four five six '
+  + 'seven eight nine ten who what where why how there here also just yet still only any about into over under up out down off again more most much many can could '
+  + 'will would should may might must let lets dont cant isnt wasnt today yesterday tonight').split(' '));
+const IRREGULAR = { ate: 'eat', eaten: 'eat', had: 'have', has: 'have', went: 'go', goes: 'go', ran: 'run', drew: 'draw', rode: 'ride', sang: 'sing', sat: 'sit', saw: 'see', came: 'come', took: 'take', made: 'make', bought: 'buy', flew: 'fly', drove: 'drive', grew: 'grow', knew: 'know', wrote: 'write', taught: 'teach', caught: 'catch', hid: 'hide', built: 'build', found: 'find', told: 'tell', felt: 'feel', began: 'begin', cooked: 'cook' };
+function stem(w) {
+  if (IRREGULAR[w]) return IRREGULAR[w];
+  for (const suf of ['ing', 'ed', 'es', 's']) if (w.length > suf.length + 3 && w.endsWith(suf)) return w.slice(0, -suf.length);
+  return w;
+}
+function sceneWords(prompt) {
+  return new Set(prompt.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/)
+    .filter((w) => w.length >= 3 && !SCENE_STOP.has(w) && !NAME_WORDS.has(w)).map(stem));
+}
+// The largest number of scene words that `words` shares with one earlier item on the sheet
+function mostShared(earlier, words) {
+  let most = 0;
+  for (const other of earlier) {
+    let n = 0;
+    for (const w of words) if (other.has(w)) n++;
+    if (n > most) most = n;
+  }
+  return most;
+}
+
 // ---------- everyday sentence pools, one set per level ----------
 const SENT = {
   beginner: [
     ['Sam', 'has a red ball'], ['Mia', 'likes her cat'], ['The dog', 'runs fast'], ['The cat', 'sleeps on the bed'],
-    ['Dad', 'drives the car'], ['We', 'eat lunch at noon'], ['The bus', 'comes at eight'], ['The bird', 'sings in the tree'],
+    ['Dad', 'drives the car'], ['We', 'eat a snack at noon'], ['The bus', 'comes at eight'], ['The bird', 'sings in the tree'],
     ['Mom', 'reads a book'], ['The baby', 'laughs a lot'], ['I', 'like the snow'], ['My friend', 'plays with me'],
     ['The fish', 'swims in the pond'], ['Grandma', 'bakes bread'], ['The sun', 'is hot today'], ['We', 'wash our hands'],
     ['The girls', 'jump rope'], ['Ben', 'brushes his teeth'], ['The teacher', 'reads to us'], ['My dog', 'digs a hole'],
@@ -111,7 +140,7 @@ const JOIN = {
     ['Maya likes apples.', 'She likes bananas too.', 'and'], ['We went to the park.', 'We played on the slide.', 'and'],
     ['I wanted to play outside.', 'It was raining.', 'but'], ['Dad made soup.', 'It was hot and good.', 'and'],
     ['I like cats.', 'My sister likes dogs.', 'but'], ['Ben has a red ball.', 'He lost it at the park.', 'but'],
-    ['We ate lunch.', 'Then we went outside to play.', 'and'], ['The bus was late.', 'We still got to school on time.', 'but'],
+    ['We built a fort.', 'Then we went outside to play.', 'and'], ['The bus was late.', 'We still got to school on time.', 'but'],
     ['The baby is sleeping.', 'We will be quiet.', 'and'], ['Sam can jump high.', 'Sam cannot reach the top shelf.', 'but'],
     ['Tom has a bike.', 'He rides it to the park.', 'and'], ['The cat is sleeping.', 'The dog is awake.', 'but'],
     ['I like the rain.', 'Mom likes the sun.', 'but'], ['We ate pizza for dinner.', 'We had ice cream too.', 'and'],
@@ -123,17 +152,17 @@ const JOIN = {
     ['My dad planted a tree.', 'It will grow tall in a few years.', 'and'], ['The team practiced all week.', 'They still lost the first game.', 'but'],
     ['Jake packed his bag early.', 'He forgot his water bottle.', 'but'], ['The store was crowded on Saturday.', 'We bought our groceries early.', 'and'],
     ['The school play starts at seven.', 'Tickets are five dollars each.', 'and'], ['Maya wanted a new bike.', 'Her parents bought her a scooter.', 'but'],
-    ['We cleaned the classroom after lunch.', 'The teacher gave us extra recess.', 'and'], ['The baker opened early today.', 'Most of the bread was already sold.', 'but'],
+    ['We cleaned the classroom after recess.', 'The teacher gave us extra recess.', 'and'], ['The baker opened early today.', 'Most of the bread was already sold.', 'but'],
   ],
   advanced: [
     ['The library closes early on Sundays.', 'We should return our books before noon.', 'and'],
     ['Dad fixed the bike chain in the garage.', 'Then he took it for a short ride.', 'and'],
     ['The farmer checked the weather every morning.', 'The rain still arrived earlier than she expected.', 'but'],
     ['The choir practiced for hours before the concert.', 'The singers were tired but happy at the end.', 'and'],
-    ['The hikers reached the top of the hill.', 'They stopped to eat lunch and enjoy the view.', 'and'],
+    ['The hikers reached the top of the hill.', 'They stopped to rest and enjoy the view.', 'and'],
     ['We planned a picnic for Saturday.', 'The forecast called for heavy rain all day.', 'but'],
     ['The students studied all week for the test.', 'Most of them still felt nervous when it started.', 'but'],
-    ['The new bakery opened downtown last month.', 'Its cinnamon rolls sell out before lunch.', 'and'],
+    ['The new bakery opened downtown last month.', 'Its cinnamon rolls sell out before noon.', 'and'],
     ['The museum offers free tours on weekends.', 'Visitors can ask questions about the exhibits.', 'and'],
     ['My cousin wanted to join the swim team.', 'Her parents said she had to finish her chores first.', 'but'],
     ['The farmers planted the fields in early spring.', 'They waited for weeks for the seeds to sprout.', 'and'],
@@ -144,7 +173,7 @@ const JOIN = {
 };
 const QUESTIONS = {
   beginner: ['Is it time to eat?', 'Do you like pizza?', 'Where is my hat?', 'Can we go outside?', 'Did you feed the cat?', 'Is the dog hungry?', 'What is your name?', 'Do you want to play?'],
-  intermediate: ['Did Maya finish her homework?', 'What time does the bus come?', 'Can we bring our lunch on the trip?', 'Where did you put the library book?', 'Has the store opened yet?', 'Who won the game on Friday?', 'Will it snow before the holiday?', 'Did your class visit the farm?'],
+  intermediate: ['Did Maya finish her homework?', 'What time does the bus come?', 'Can we bring our cameras on the trip?', 'Where did you put the library book?', 'Has the store opened yet?', 'Who won the game on Friday?', 'Will it snow before the holiday?', 'Did your class visit the farm?'],
   advanced: ['Would you like to help us plant the garden this weekend?', 'Did the scientists finish measuring the water yet?', 'Why did the orchestra stop playing so early?', 'Could you help me carry these boxes up to the third floor?', 'How long did the hikers wait at the top before they went down?', 'Why does the library close so early on Sundays?', 'Have you finished reading the chapter for tomorrow?', 'Which bus should we take to reach the museum before noon?'],
 };
 const EXCLAIMS = {
@@ -162,9 +191,9 @@ const TYPES = {
     ['exclamation', 'The cake is so good!'], ['statement', 'We go to school by bus.'], ['question', 'What is for lunch today?'],
   ],
   intermediate: [
-    ['statement', 'We walked to the library after school.'], ['question', 'Did you finish your homework last night?'], ['command', 'Please put your books away before lunch.'], ['exclamation', 'The show was so funny tonight!'],
+    ['statement', 'We walked to the library after school.'], ['question', 'Did you finish your homework last night?'], ['command', 'Please put your books away before the bell.'], ['exclamation', 'The show was so funny tonight!'],
     ['statement', 'The store opens at nine in the morning.'], ['command', 'Turn off the lights when you leave the room.'], ['question', 'Can we bring our own lunch on the trip?'], ['exclamation', 'That snow is so deep!'],
-    ['statement', 'My grandmother lives on a farm near the river.'], ['question', 'Are we going to the museum on Friday?'], ['command', 'Wash your hands before you eat lunch.'], ['exclamation', 'The baby is finally asleep!'],
+    ['statement', 'My grandmother lives on a farm near the river.'], ['question', 'Are we going to the museum on Friday?'], ['command', 'Wash your hands with soap before you touch the food.'], ['exclamation', 'The baby is finally asleep!'],
     ['statement', 'The farmers market is open every Saturday.'], ['command', 'Bring a jacket because it may be cold tonight.'],
     ['question', 'Did the science class finish the project yet?'], ['exclamation', 'What a fun day we had at the zoo!'],
     ['statement', 'Our bus left the parking lot at seven thirty.'], ['command', 'Please read the next two pages and answer the questions.'],
@@ -233,12 +262,12 @@ const PAST = {
   beginner: [
     ['Sam walks home.', 'Sam walked home.'], ['Mom bakes bread.', 'Mom baked bread.'], ['The cat sleeps.', 'The cat slept.'],
     ['I play ball.', 'I played ball.'], ['Dad drives the car.', 'Dad drove the car.'], ['Lily draws a flower.', 'Lily drew a flower.'],
-    ['The dog jumps high.', 'The dog jumped high.'], ['We eat lunch outside.', 'We ate lunch outside.'], ['Ben kicks the ball.', 'Ben kicked the ball.'],
+    ['The dog jumps high.', 'The dog jumped high.'], ['We play outside.', 'We played outside.'], ['Ben kicks the ball.', 'Ben kicked the ball.'],
     ['The bird flies away.', 'The bird flew away.'],
   ],
   intermediate: [
     ['My sister sings in the school choir.', 'My sister sang in the school choir.'], ['The students draw pictures of the ocean.', 'The students drew pictures of the ocean.'],
-    ['Our class visits the farm every spring.', 'Our class visited the farm every spring.'], ['The baby eats her lunch quickly.', 'The baby ate her lunch quickly.'],
+    ['Our class visits the farm every spring.', 'Our class visited the farm every spring.'], ['The baby drinks her milk quickly.', 'The baby drank her milk quickly.'],
     ['The team plays a game on Friday.', 'The team played a game on Friday.'], ['The farmer plants corn in May.', 'The farmer planted corn in May.'],
     ['Our class goes to the library every week.', 'Our class went to the library every week.'], ['Maya finishes her homework before dinner.', 'Maya finished her homework before dinner.'],
     ['The bus stops at the corner.', 'The bus stopped at the corner.'], ['We walk to school together.', 'We walked to school together.'],
@@ -248,7 +277,7 @@ const PAST = {
     ['My brother writes a letter to our grandmother every week.', 'My brother wrote a letter to our grandmother every week.'],
     ['The coach teaches the team to listen carefully.', 'The coach taught the team to listen carefully.'],
     ['Ava buys a new pair of boots before the storm.', 'Ava bought a new pair of boots before the storm.'],
-    ['The students hide their lunches in their desks.', 'The students hid their lunches in their desks.'],
+    ['The students hide their books in their desks.', 'The students hid their books in their desks.'],
     ['The chef cooks a big meal for the family every Sunday.', 'The chef cooked a big meal for the family every Sunday.'],
     ['The nurse writes the notes after every visit.', 'The nurse wrote the notes after every visit.'],
     ['The hikers climb the hill before the sun rises.', 'The hikers climbed the hill before the sun rose.'],
@@ -269,7 +298,7 @@ const SUBJ_PLUR = {
 // [base verb, -s verb, rest of the sentence]
 const VERBS = {
   beginner: [
-    ['play', 'plays', 'with a ball'], ['eat', 'eats', 'lunch at noon'], ['run', 'runs', 'fast'], ['sleep', 'sleeps', 'late on Sundays'],
+    ['play', 'plays', 'with a ball'], ['eat', 'eats', 'carrots and peas'], ['run', 'runs', 'fast'], ['sleep', 'sleeps', 'late on Sundays'],
     ['jump', 'jumps', 'on the bed'], ['swim', 'swims', 'in the pool'], ['climb', 'climbs', 'the tree'], ['laugh', 'laughs', 'a lot'],
   ],
   intermediate: [
@@ -286,14 +315,21 @@ const VERBS = {
 };
 // Event words for "I" sentences (past tense, so "Yesterday I ..." reads correctly)
 const I_PRED = {
-  beginner: ['ate lunch at noon', 'played ball at recess', 'read a book', 'drew a red bird', 'went to the park', 'rode my bike home', 'made a card for Mom', 'swung on the big swing'],
-  intermediate: ['walked to the library after school', 'finished my homework early', 'helped Dad wash the car', 'baked cookies with my sister', 'cleaned my room before dinner', 'made a card for my teacher', 'planted a seed in a cup'],
-  advanced: ['helped my grandmother bake bread for the party', 'found a lost puppy near the park gate', 'wrote a letter to my pen pal in Canada', 'practiced my piano lesson for an hour', 'volunteered at the animal shelter on Saturday', 'built a small kite for the science fair'],
+  beginner: ['ate soup at noon', 'played ball at recess', 'read a book', 'drew a red bird', 'went to the park', 'rode my bike home', 'made a card for Mom', 'swung on the big swing',
+    'fed the fish in the tank', 'jumped in a pile of leaves'],
+  intermediate: ['walked to the library after school', 'finished my homework early', 'helped Dad wash the car', 'baked cookies with my sister', 'cleaned my room before dinner', 'made a card for my teacher', 'planted a seed in a cup',
+    'climbed the stairs to the attic', 'sorted my marbles by color'],
+  advanced: ['helped my grandmother bake bread for the party', 'found a lost puppy near the park gate', 'wrote a letter to my pen pal in Canada', 'practiced my piano lesson for an hour', 'volunteered at the animal shelter on Saturday', 'built a small kite for the science fair',
+    'carried the groceries up three flights of stairs', 'repainted the old bench by the lake'],
 };
 const NAME_PRED = {
-  beginner: ['went to the park', 'played a game', 'ate a snack at recess', 'rode bikes after school'],
-  intermediate: ['walked to the library', 'ate lunch at the park', 'visited the fire station', 'painted a picture at school'],
-  advanced: ['visited the science museum', 'practiced soccer in the rain', 'cooked dinner for the whole family', 'built a model boat at the lake'],
+  beginner: ['went to the park', 'played a game', 'ate a snack at recess', 'rode bikes after school', 'painted at the easel', 'swam at the pool',
+    'built a sandcastle', 'fed the ducks at the lake', 'drew pictures in class', 'jumped rope at recess'],
+  intermediate: ['walked to the library', 'picnicked at the park', 'visited the fire station', 'painted a picture at school', 'planted tomatoes in the garden',
+    'built a snowman after school', 'practiced the piano after dinner', 'raked leaves in the yard', 'hiked up the hill by the farm', 'picked apples at the orchard'],
+  advanced: ['visited the science museum', 'practiced soccer in the rain', 'cooked dinner for the whole family', 'built a model boat at the lake',
+    'repaired a bike in the garage', 'sketched the mountains from the bridge', 'sorted books for the school library', 'measured rainfall in the backyard',
+    'wrote a poem for the class newspaper', 'climbed the tallest tree in the park'],
 };
 // [wrong spelling, right spelling, sentence with {} where the word goes]
 const CONTR = {
@@ -304,7 +340,7 @@ const CONTR = {
   ],
   intermediate: [
     ['didnt', "didn't", 'We {} see the parade downtown.'], ['isnt', "isn't", 'The store {} open on holidays.'], ['wont', "won't", 'It {} rain much this week.'],
-    ['wasnt', "wasn't", 'The movie {} very long.'], ['arent', "aren't", 'The kids {} ready for the trip.'], ['hasnt', "hasn't", 'My brother {} finished his lunch yet.'],
+    ['wasnt', "wasn't", 'The movie {} very long.'], ['arent', "aren't", 'The kids {} ready for the trip.'], ['hasnt', "hasn't", 'My brother {} finished his homework yet.'],
     ['wouldnt', "wouldn't", 'Dad {} let us stay up late.'], ['dont', "don't", 'We {} need our coats today.'], ['couldnt', "couldn't", 'I {} find my library card.'],
     ['havent', "haven't", 'We {} finished the project yet.'], ['shouldnt', "shouldn't", 'You {} eat so much candy before dinner.'],
   ],
@@ -342,15 +378,15 @@ const POSS = {
 // A list of three or four things and the words that start the sentence
 const COMMA = {
   beginner: {
-    frames: ['We bought', 'Mom bought', 'At the store we got', 'For snack we had'],
+    frames: ['We bought', 'Mom bought', 'At the store we got', 'For snack we had', 'Dad picked', 'The corner shop had', 'The farm gave us', 'Grandma sent'],
     items: ['apples', 'bread', 'milk', 'juice', 'grapes', 'cheese', 'crackers', 'bananas', 'eggs', 'carrots', 'rice', 'pears'], n: 3,
   },
   intermediate: {
-    frames: ['For lunch we packed', 'At the picnic we ate', 'For the trip we brought'],
+    frames: ['For lunch we packed', 'At the picnic we ate', 'For the trip we brought', 'The bake sale sold', 'Our class collected', 'The cafe served', 'At the farm stand we bought', 'Our snack basket held'],
     items: ['sandwiches', 'apples', 'juice', 'cookies', 'crackers', 'carrots', 'grapes', 'pretzels', 'muffins', 'pears', 'raisins', 'pickles'], n: 4,
   },
   advanced: {
-    frames: ['Our backpacks held', 'The hikers packed', 'Before the trip we bought'],
+    frames: ['Our backpacks held', 'The hikers packed', 'Before the trip we bought', 'The camp store sold', 'The rescue team carried', 'Our van was loaded with', 'The scouts brought', 'The fishing crew took'],
     items: ['a map', 'a compass', 'a flashlight', 'a jacket', 'a water bottle', 'a rope', 'a first aid kit', 'some snacks', 'a tent', 'a lantern', 'a whistle', 'a sleeping bag'], n: 4,
   },
 };
@@ -541,16 +577,24 @@ function language(rng, { topic, levels = LEVEL_IDS, count = 10 }) {
   const t = topicById(topic);
   if (!t) return { items: [], error: 'Choose a language skill.' };
   const chosen = parseLevels(levels);
-  const items = []; const seen = new Set(); const used = new Set();
-  for (let tries = 0; items.length < count && tries < count * 30; tries++) {
-    const i = items.length;
-    // each level gets an identify item and a correct item in turn (a pair per level), so no level is only one kind
-    const level = chosen[Math.floor(i / 2) % chosen.length];
-    const kind = i % 2 === 0 ? 'identify' : 'correct';
-    const made = kind === 'identify' ? t.identify(rng, level, used) : t.correct(rng, level, used);
-    if (seen.has(made.prompt)) continue;
-    seen.add(made.prompt);
-    items.push({ ...made, kind, level });
+  const items = []; const seen = new Set(); const used = new Set(); const scenes = [];
+  // First pass: no two items may share two scene words. If a small pool cannot fill the sheet that way,
+  // the limit is relaxed to three shared words, and then to none, so the sheet is still complete.
+  for (const limit of [2, 3, Infinity]) {
+    for (let tries = 0; items.length < count && tries < count * 200; tries++) {
+      const i = items.length;
+      // each level gets an identify item and a correct item in turn (a pair per level), so no level is only one kind
+      const level = chosen[Math.floor(i / 2) % chosen.length];
+      const kind = i % 2 === 0 ? 'identify' : 'correct';
+      const made = kind === 'identify' ? t.identify(rng, level, used) : t.correct(rng, level, used);
+      if (seen.has(made.prompt)) continue;
+      const words = sceneWords(made.prompt);
+      if (mostShared(scenes, words) >= limit) continue;
+      seen.add(made.prompt);
+      scenes.push(words);
+      items.push({ ...made, kind, level });
+    }
+    if (items.length >= count) break;
   }
   return { items, error: null, topic: t, levels: chosen };
 }
