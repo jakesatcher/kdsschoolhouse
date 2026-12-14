@@ -18,8 +18,8 @@ const LEVELS = [
 const LEVEL_IDS = LEVELS.map((l) => l.id);
 const levelName = (id) => (LEVELS.find((l) => l.id === id) || { name: id }).name;
 
-// Full first names only (no two-letter initials), so capital-letter items read naturally.
-const NAMES = names.ALL.filter((n) => n.length >= 4);
+// Plain single first names only (no initials, no "Ms" titles, no DeBray-style capitals), so capital-letter items read naturally.
+const NAMES = names.ALL.filter((n) => /^[A-Z][a-z]{3,}$/.test(n));
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -58,7 +58,7 @@ function createRecord() {
 // ---------- repeat check: the scene words of an item ----------
 // Two items on one sheet may not share a scene word, so one scene cannot appear twice in any wording.
 // Names, pronouns, filler words and time words are ignored, and verb forms are reduced to a base form (ate -> eat).
-const NAME_WORDS = new Set(names.ALL.map((n) => n.toLowerCase()));
+const NAME_WORDS = new Set(names.ALL.flatMap((n) => n.toLowerCase().split(" ")));
 const SCENE_STOP = new Set(('the a an and or was is are were be been to of in on at for with from by after before every each this that it its they them their '
   + 'we our us i my me you your he she his her him has had have did do does not but so then when because than very too all some one two three four five six '
   + 'seven eight nine ten who what where why how there here also just yet still only any about into over under up out down off again more most much many can could '

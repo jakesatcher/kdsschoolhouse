@@ -41,7 +41,7 @@ function buildPrompt({ words, mode, level, topic }, feedback = '') {
     `Target words: <word_list>${words.join(', ')}</word_list>`,
     mode !== 'sentences' ? `Use at least ${p.need} of the target words in the ${mode === 'paragraph' ? 'paragraph' : 'passage'}. Make the sentences connect so it reads like a story.` : `Every target word should appear in at least one sentence (at least ${p.need} of them must).`,
     'Keep each sentence under 12 words (under 8 words for very early readers).',
-    `Names to use for characters: boys ${nm.boys.join(', ')}; girls ${nm.girls.join(', ')}.`,
+    `Names to use for characters: boys ${nm.boys.join(', ')}; girls ${nm.girls.join(', ')}; teachers ${nm.teachers.join(', ')}.`,
   ];
   if (topic) lines.push(`Theme (optional): <word_list>${String(topic).replace(/[<>]/g, ' ')}</word_list>`);
   lines.push(`Return JSON: ${JSON.stringify(mode !== 'sentences' ? { title: 'a short title', passage: mode === 'paragraph' ? 'the paragraph' : 'the passage' } : { sentences: ['sentence one', 'sentence two'] })}`);

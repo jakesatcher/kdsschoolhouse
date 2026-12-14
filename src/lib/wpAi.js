@@ -60,7 +60,7 @@ function buildPrompt(o, feedback = '') {
   const lines = [
     `Write ${o.count} different math word problems for grade ${o.grade}.`,
     MATH_GUIDE[o.grade], GRADE_GUIDE[o.grade],
-    `Names to use for characters: boys ${nm.boys.join(', ')}; girls ${nm.girls.join(', ')}.`,
+    `Names to use for characters: boys ${nm.boys.join(', ')}; girls ${nm.girls.join(', ')}; teachers ${nm.teachers.join(', ')}.`,
     '',
     `Numbers: ${KIND_TEXT[o.kind] || KIND_TEXT.whole}.`,
     `Operations: ${OP_TEXT[o.op] || OP_TEXT.mixed}.`,

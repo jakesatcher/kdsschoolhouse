@@ -86,7 +86,7 @@ test('comprehension: AI passage + questions become an editable worksheet; prompt
   assert.strictEqual(res.status, 302);
   assert.match(res.headers.location, /^\/reading\/doc\/d-/);
   const prompt = calls[0].system + calls[0].messages[0].content;
-  assert.match(prompt, /Names to use for characters: boys [A-Za-z, ]+; girls [A-Za-z, ]+\./);
+  assert.match(prompt, /Names to use for characters: boys [A-Za-z, ]+; girls [A-Za-z, ]+; teachers [A-Za-z, ]+\./);
   assert.match(prompt, /NEVER exceed 75 words/);
   assert.match(prompt, /exactly 4 questions/);
   assert.match(prompt, /Grade 2/);

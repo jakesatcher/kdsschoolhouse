@@ -22,7 +22,7 @@ function buildPrompt(o, feedback) {
   const skill = byId(o.skill);
   const brief = SKILL_BRIEF[o.skill];
   const nm = promptNames(Math.random);
-  const lines = [`Create a "${skill.name}" reading worksheet.`, GRADE_GUIDE[o.grade], `Names to use for characters: boys ${nm.boys.join(', ')}; girls ${nm.girls.join(', ')}.`, ''];
+  const lines = [`Create a "${skill.name}" reading worksheet.`, GRADE_GUIDE[o.grade], `Names to use for characters: boys ${nm.boys.join(', ')}; girls ${nm.girls.join(', ')}; teachers ${nm.teachers.join(', ')}.`, ''];
 
   if (o.wantPassage) {
     const max = o.skill === 'vocabulary' ? VOCAB_MAX_WORDS : LENGTHS[o.length].max;
